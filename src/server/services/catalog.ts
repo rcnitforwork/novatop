@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defaultLocale, locales } from "@/i18n/config";
+import { gameSorts, MAX_QUERY_LENGTH } from "@/lib/catalog-query";
 import {
   categories,
   platforms,
@@ -16,10 +17,8 @@ import { getStore } from "../store";
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 50;
 
-export const gameSorts = ["popular", "price", "name"] as const;
-
 export const gameListQuerySchema = z.object({
-  q: z.string().trim().max(100).default(""),
+  q: z.string().trim().max(MAX_QUERY_LENGTH).default(""),
   platform: z.array(z.string().toUpperCase().pipe(z.enum(platforms))).default([]),
   category: z.array(z.string().toUpperCase().pipe(z.enum(categories))).default([]),
   sort: z.enum(gameSorts).default("popular"),
@@ -92,7 +91,10 @@ function encodeCursor(slug: string): string {
 }
 
 export async function listGames(query: GameListQuery): Promise<GameList> {
-  const { priceBumps } = await getStore().getSettings();
+  return buildGameList(query, (await getStore().getSettings()).priceBumps);
+}
+
+export function buildGameList(query: GameListQuery, priceBumps: number): GameList {
   const games = seedGames
     .map((game) => toSummary(withCurrentPrices(game, priceBumps)))
     .filter((game) => matches(game, query))

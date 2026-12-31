@@ -27,7 +27,6 @@ function LanguageLinks({ pathname }: { pathname: string }) {
             hrefLang={locale}
             lang={locale}
             prefetch={false}
-            aria-label={t.language[locale]}
             aria-current={locale === current ? "true" : undefined}
             onNavigate={(event) => {
               // คงคำค้นหาและตัวกรองไว้ อ่านตอนกดเพื่อให้ Header ยัง prerender ได้
@@ -41,6 +40,7 @@ function LanguageLinks({ pathname }: { pathname: string }) {
             )}
           >
             {locale.toUpperCase()}
+            <span className="sr-only"> {t.language[locale]}</span>
           </Link>
         );
       })}

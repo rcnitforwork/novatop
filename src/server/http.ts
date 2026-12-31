@@ -109,7 +109,7 @@ export function pickLatencyMs(random: () => number): number {
   return MIN_LATENCY_MS + Math.floor(random() * (MAX_LATENCY_MS - MIN_LATENCY_MS + 1));
 }
 
-function toApiError(error: unknown): ApiError {
+export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   // รายละเอียดอยู่ใน log ของ server เท่านั้น
   console.error("[api] Unexpected error", error);
