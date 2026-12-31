@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { OrderDetail } from "./order";
-import { reconcileOrder } from "./order-sync";
+import { applyEvents, extendHistory, isReachable, reconcileOrder } from "./order-sync";
 import type { OrderStatus } from "./state-machine";
 
 const at = "2026-11-06T08:42:00.000Z";
@@ -55,4 +55,48 @@ it("หลังปฏิเสธแล้วยังรับขั้นถ�
   const next = reconcileOrder(rejected, order("PENDING_PAYMENT", "COMPLETED", "PAID"));
   expect(next.order.status).toBe("PAID");
   expect(next.warnings).toEqual([]);
+});
+
+describe("ข้อมูลที่ seq และสถานะเท่ากัน", () => {
+  const completed = order("PENDING_PAYMENT", "PAID", "PROCESSING", "COMPLETED");
+
+  it("เติมรหัสเติมเกมที่ SSE ไม่ได้ส่งมา", () => {
+    const current = { ...completed, topupCode: null };
+    expect(reconcileOrder(current, completed).order.topupCode).toBe("7KQ4-M2XD-91TB");
+  });
+
+  it("ไม่เขียนทับค่าที่มีอยู่ด้วยค่าว่าง", () => {
+    const latest = { ...completed, topupCode: null, paymentExpiresAt: null, history: [] };
+    expect(reconcileOrder(completed, latest).order).toBe(completed);
+  });
+
+  it("สถานะไม่ตรงกันไม่เติมอะไรเลย", () => {
+    const current = { ...order("PENDING_PAYMENT"), seq: 4 };
+    expect(reconcileOrder(current, completed).order).toBe(current);
+  });
+
+  it("เติมประวัติที่ขาด จึงรู้ว่าล้มเหลวหลังตัดเงินแล้ว", () => {
+    const full = order("PENDING_PAYMENT", "PAID", "PROCESSING", "FAILED");
+    const { live, needsResync } = applyEvents(
+      { order: order("PENDING_PAYMENT"), deferred: [] },
+      [{ orderId: full.id, status: "FAILED", seq: 4, at }],
+      extendHistory,
+    );
+    expect(needsResync).toBe(true);
+    expect(live.order.history).toHaveLength(2);
+    expect(reconcileOrder(live.order, full).order.history).toEqual(full.history);
+  });
+
+  it("ขั้นที่ปฏิเสธไปแล้วไม่กลับเข้ามาในประวัติ", () => {
+    const server = order("PENDING_PAYMENT", "COMPLETED", "PAID");
+    const current = reconcileOrder(order("PENDING_PAYMENT"), server).order;
+    expect(current.history.map(({ to }) => to)).toEqual(["PENDING_PAYMENT", "PAID"]);
+    expect(reconcileOrder(current, server).order).toBe(current);
+  });
+});
+
+it("isReachable ข้ามหลายขั้นได้ แต่ย้อนกลับไม่ได้", () => {
+  expect(isReachable("PENDING_PAYMENT", "REFUNDED")).toBe(true);
+  expect(isReachable("PAID", "PENDING_PAYMENT")).toBe(false);
+  expect(isReachable("CANCELLED", "PAID")).toBe(false);
 });

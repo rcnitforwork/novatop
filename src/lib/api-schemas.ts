@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { OrderDetail } from "./order";
+import type { OrderDetail, OrderList, OrderSummary } from "./order";
 import { paymentMethods, type PriceBreakdown } from "./pricing";
 import type { Quote } from "./quote";
-import { orderStatuses } from "./state-machine";
+import { orderStatuses, type OrderEvent } from "./state-machine";
 
 /** ตรวจข้อมูลที่ client ได้จาก API ก่อนนำไปแสดง */
 
@@ -28,7 +28,7 @@ export const quoteSchema: z.ZodType<Quote> = z.object({
   price: priceSchema,
 });
 
-export const orderDetailSchema: z.ZodType<OrderDetail> = z.object({
+const summaryFields = {
   id: z.string(),
   gameSlug: z.string(),
   gameName: localizedText,
@@ -40,6 +40,28 @@ export const orderDetailSchema: z.ZodType<OrderDetail> = z.object({
   status: z.enum(orderStatuses),
   seq: z.number().int().nonnegative(),
   createdAt: z.iso.datetime(),
+};
+
+const orderSummarySchema: z.ZodType<OrderSummary> = z.object(summaryFields);
+
+export const orderListSchema: z.ZodType<OrderList> = z.object({
+  items: z.array(orderSummarySchema),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  limit: z.number().int().positive(),
+  pageCount: z.number().int().nonnegative(),
+});
+
+export const orderEventSchema: z.ZodType<OrderEvent> = z.object({
+  orderId: z.string(),
+  status: z.enum(orderStatuses),
+  seq: z.number().int().nonnegative(),
+  at: z.iso.datetime(),
+  reason: z.string().optional(),
+});
+
+export const orderDetailSchema: z.ZodType<OrderDetail> = z.object({
+  ...summaryFields,
   paymentMethod: z.enum(paymentMethods),
   couponCode: z.string().nullable(),
   price: priceSchema,

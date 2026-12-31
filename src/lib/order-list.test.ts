@@ -1,0 +1,213 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { OrderList, OrderSummary } from "./order";
+import { createOrderList, orderAt, type StatusChange } from "./order-list";
+import { RequestError } from "./request-error";
+import type { OrderEvent, OrderStatus, OrderWarning } from "./state-machine";
+
+const at = "2026-11-06T08:42:00.000Z";
+
+function summary(id: string, status: OrderStatus = "PENDING_PAYMENT", seq = 1): OrderSummary {
+  return {
+    id,
+    gameSlug: "g",
+    gameName: { th: "g", en: "g" },
+    packageId: "p",
+    packageName: "p",
+    playerIdMasked: "12****89",
+    nickname: "MintStar",
+    total: 100,
+    status,
+    seq,
+    createdAt: at,
+  };
+}
+const event = (orderId: string, status: OrderStatus, seq: number): OrderEvent => ({ orderId, status, seq, at });
+const list = (page: number, items: OrderSummary[], total = 10_000): OrderList => ({
+  items,
+  total,
+  page,
+  limit: 100,
+  pageCount: Math.ceil(total / 100),
+});
+
+interface PendingLoad {
+  readonly page: number;
+  readonly signal: AbortSignal;
+  readonly resolve: (value: OrderList) => void;
+  readonly reject: (error: unknown) => void;
+}
+
+function setup() {
+  const loads: PendingLoad[] = [];
+  const changes: StatusChange[] = [];
+  const warnings: OrderWarning[] = [];
+  const store = createOrderList({
+    load: (page, signal) =>
+      new Promise((resolve, reject) => {
+        loads.push({ page, signal, resolve, reject });
+      }),
+    onStatusChange: (items) => changes.push(...items),
+    onWarning: (warning) => warnings.push(warning),
+  });
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+  return {
+    store,
+    loads,
+    changes,
+    warnings,
+    settle,
+    first: () => orderAt(store.getView(), 0),
+    async start(...items: OrderSummary[]) {
+      store.ensure(0, 10);
+      loads[0].resolve(list(1, items));
+      await settle();
+    },
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+it("โหลดเฉพาะหน้าที่ดูอยู่ และไม่โหลดซ้ำ", async () => {
+  const { store, loads, start, settle } = setup();
+  await start(summary("A"));
+  store.ensure(0, 20);
+  expect(loads.map(({ page }) => page)).toEqual([1]);
+  store.ensure(9_950, 9_999);
+  expect(loads.map(({ page }) => page)).toEqual([1, 100]);
+  loads[1].resolve(list(100, [summary("Z")]));
+  await settle();
+  expect(orderAt(store.getView(), 9_900)?.id).toBe("Z");
+  expect(orderAt(store.getView(), 5_000)).toBeUndefined();
+});
+
+it("เลื่อนผ่านไปแล้วยกเลิก request ของหน้าที่ไม่ต้องใช้", () => {
+  const { store, loads } = setup();
+  store.ensure(0, 10);
+  store.ensure(500, 520);
+  expect(loads[0].signal.aborted).toBe(true);
+  expect(loads[1].page).toBe(6);
+});
+
+it("event ซ้ำไม่แจ้งซ้ำ และ event เก่าที่มาทีหลังไม่ทำให้ถอยหลัง", async () => {
+  const { store, changes, start, first } = setup();
+  await start(summary("A"));
+  store.receive(event("A", "PAID", 2));
+  store.receive(event("A", "PAID", 2));
+  store.receive(event("A", "PROCESSING", 3));
+  store.receive(event("A", "PAID", 2));
+  expect(first()).toMatchObject({ status: "PROCESSING", seq: 3 });
+  expect(changes.map(({ event: item }) => item.status)).toEqual(["PAID", "PROCESSING"]);
+});
+
+it("event สลับลำดับถูกเรียงกลับ โดยไม่ต้องโหลดใหม่", async () => {
+  const { store, loads, start, first } = setup();
+  await start(summary("A"));
+  store.receive(event("A", "PROCESSING", 3));
+  expect(first()?.status).toBe("PENDING_PAYMENT");
+  store.receive(event("A", "PAID", 2));
+  expect(first()).toMatchObject({ status: "PROCESSING", seq: 3 });
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(loads).toHaveLength(1);
+});
+
+it("event ก่อนหน้าหายไป จึงโหลดหน้านั้นใหม่", async () => {
+  const { store, loads, start, settle, first } = setup();
+  await start(summary("A"));
+  store.receive(event("A", "PROCESSING", 3));
+  await vi.advanceTimersByTimeAsync(500);
+  expect(loads).toHaveLength(2);
+  loads[1].resolve(list(1, [summary("A", "PROCESSING", 3)]));
+  await settle();
+  expect(first()?.status).toBe("PROCESSING");
+});
+
+it("event ผิดกฎไม่ถูกใช้ มี warning และยังปฏิเสธเมื่อโหลดใหม่", async () => {
+  const { store, loads, warnings, changes, start, settle, first } = setup();
+  await start(summary("A"));
+  store.receive(event("A", "COMPLETED", 2));
+  store.refresh();
+  loads[1].resolve(list(1, [summary("A", "COMPLETED", 2)]));
+  await settle();
+  expect(first()).toMatchObject({ status: "PENDING_PAYMENT", seq: 2 });
+  expect(changes).toEqual([]);
+  expect(warnings).toMatchObject([{ code: "ILLEGAL_TRANSITION" }]);
+});
+
+it("โหลดใหม่แล้วพบสถานะที่ไปถึงไม่ได้ ไม่นำไปใช้และเตือนครั้งเดียว", async () => {
+  const { store, loads, warnings, start, settle, first } = setup();
+  await start(summary("A", "CANCELLED", 2));
+  for (const index of [1, 2]) {
+    store.refresh();
+    loads[index].resolve(list(1, [summary("A", "PAID", 5)]));
+    await settle();
+  }
+  expect(first()?.status).toBe("CANCELLED");
+  expect(warnings).toHaveLength(1);
+});
+
+it("คำตอบที่อ่านข้อมูลก่อนเกิด event ไม่ทำให้สถานะเก่า", async () => {
+  const { store, loads, settle, first } = setup();
+  store.ensure(0, 10);
+  store.receive(event("A", "PAID", 2));
+  loads[0].resolve(list(1, [summary("A")]));
+  await settle();
+  expect(first()?.status).toBe("PAID");
+
+  store.refresh();
+  store.receive(event("A", "PROCESSING", 3));
+  loads[1].resolve(list(1, [summary("A", "PAID", 2)]));
+  await settle();
+  expect(first()?.status).toBe("PROCESSING");
+});
+
+it("refresh ระหว่างที่ยังโหลดอยู่ แสดงผลรอบแรกก่อนแล้วโหลดซ้ำ", async () => {
+  const { store, loads, settle, first } = setup();
+  store.ensure(0, 10);
+  store.refresh();
+  expect(loads).toHaveLength(1);
+  loads[0].resolve(list(1, [summary("A")]));
+  await settle();
+  expect(first()?.id).toBe("A");
+  expect(loads).toHaveLength(2);
+});
+
+it("นับออเดอร์ใหม่จนกว่าจะโหลดใหม่", async () => {
+  const { store, start } = setup();
+  await start(summary("A"));
+  store.receive(event("NEW", "PENDING_PAYMENT", 1));
+  store.receive(event("NEW", "PENDING_PAYMENT", 1));
+  expect(store.getView().newOrders).toBe(1);
+  store.refresh();
+  expect(store.getView().newOrders).toBe(0);
+});
+
+it("ผิดพลาดแล้วข้อมูลเดิมยังอยู่ และไม่โหลดก่อน Retry-After", async () => {
+  const { store, loads, start, settle, first } = setup();
+  await start(summary("A"));
+  store.refresh();
+  loads[1].reject(new RequestError("rateLimit", "429 RATE_LIMITED", 5));
+  await settle();
+  expect(store.getView().error?.kind).toBe("rateLimit");
+  expect(first()?.id).toBe("A");
+  store.refresh();
+  await vi.advanceTimersByTimeAsync(4_900);
+  expect(loads).toHaveLength(2);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(loads).toHaveLength(3);
+});
+
+it("session หมดอายุแล้วหยุดโหลด", async () => {
+  const { store, loads, settle } = setup();
+  store.ensure(0, 150);
+  loads[0].reject(new RequestError("validation", "401 UNAUTHENTICATED"));
+  await settle();
+  expect(store.getView().loginRequired).toBe(true);
+  expect(loads[1].signal.aborted).toBe(true);
+  store.ensure(300, 310);
+  expect(loads).toHaveLength(2);
+});

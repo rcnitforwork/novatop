@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { OrderDetail, OrderList, OrderSummary } from "@/lib/order";
+import { orderSortColumns, type OrderSortColumn } from "@/lib/order-query";
 import { formatOrderId, maskPlayerId } from "@/lib/pricing";
 import { canCancel, canTransition, orderStatuses, type OrderStatus } from "@/lib/state-machine";
 import { ApiError } from "../http";
@@ -68,9 +69,6 @@ export async function getOrder(session: Session, id: string): Promise<OrderDetai
   return toDetail(await requireOrder(session, id));
 }
 
-export const orderSortColumns = ["createdAt", "id", "total", "status", "package", "player"] as const;
-type SortColumn = (typeof orderSortColumns)[number];
-
 /** "total" คือน้อยไปมาก, "-total" คือมากไปน้อย */
 const sortSchema = z
   .string()
@@ -108,7 +106,7 @@ function startOfBangkokDay(date: string): number {
   return Date.parse(`${date}T00:00:00+07:00`);
 }
 
-const sortValues: Record<SortColumn, (order: StoredOrder) => string | number> = {
+const sortValues: Record<OrderSortColumn, (order: StoredOrder) => string | number> = {
   // createdAt เป็น ISO UTC ความยาวเท่ากันทุกตัว จึงเรียงแบบข้อความได้
   createdAt: (order) => order.createdAt,
   id: (order) => order.id,
