@@ -213,6 +213,9 @@
     var(--font-jetbrains, "JetBrains Mono"),
     var(--font-plex-thai, "IBM Plex Sans Thai"), ui-monospace, monospace;
 
+  /* ความกว้างที่ตารางออเดอร์ครบทุกคอลัมน์ แคบกว่านี้ใช้การ์ด (ค่าเดียวกับ TABLE_QUERY) */
+  --breakpoint-table: 74rem;
+
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;

@@ -66,6 +66,11 @@ export function formatDateTime(
   return `${date} ${time}${locale === "th" ? " น." : ""}`;
 }
 
+/** "2026-11-06" -> "06/11/2026" เป็นวันที่ล้วน จึงไม่แปลงเขตเวลา */
+export function formatDate(date: string): string {
+  return date.split("-").reverse().join("/");
+}
+
 const numberFormats: Record<Locale, Intl.NumberFormat> = {
   th: new Intl.NumberFormat("th-TH"),
   en: new Intl.NumberFormat("en-US"),
