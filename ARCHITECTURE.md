@@ -278,7 +278,7 @@ Serverless ไม่มี process ที่คอยจับเวลา อ�
 | Unit (Vitest) | กฎราคา, state machine, reconcile event, service และ store ทั้งแบบ memory และ Redis (เมื่อมี env) |
 | E2E (Playwright) | Checkout, การกดซ้ำ, คำตอบหาย, `PRICE_CHANGED`, ตาราง, SSE, ยกเลิก, ใบเสร็จ, คีย์บอร์ด และ axe |
 
-- **E2E ไม่แตะ Redis** `playwright.config.ts` ตั้งตัวแปรของ Redis เป็นค่าว่าง ไม่ใช่ลบออก เพราะ Next จะเติมตัวแปรที่ไม่ได้ตั้งจาก `.env.local` ผลคือ E2E **ไม่ได้ทดสอบ** Lua script ซึ่งต้องตรวจบน Vercel
+- **E2E ไม่แตะ Redis** `playwright.config.ts` ตั้งตัวแปรของ Redis เป็นค่าว่าง ไม่ใช่ลบออก เพราะ Next จะเติมตัวแปรที่ไม่ได้ตั้งจาก `.env.local` ผลคือ E2E **ไม่ได้ทดสอบ** Lua script ซึ่งตรวจบน Production แยกต่างหาก (ผลอยู่ใน `README.md`)
 - **ใช้ server สองตัว** เพราะ `bump-prices` เปลี่ยนราคาทั้ง server เทสต์ `PRICE_CHANGED` จึงมี server ของตัวเอง
 - **ไม่มีการลองซ้ำ** เทสต์ชำระเงินที่ผ่านบ้างไม่ผ่านบ้างคือบั๊กที่ต้องเห็น
 - **CI** (`.github/workflows/ci.yml`) รัน lint → typecheck → unit test → build → E2E บน Pull Request และเมื่อ push ขึ้น `feat/**` ไม่ใช้ secret

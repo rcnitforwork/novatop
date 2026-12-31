@@ -151,8 +151,12 @@ test("Back และ refresh แล้วข้อมูลที่กรอก
   await expect(page.getByRole("radio", { name: th.paymentMethod.WALLET.name })).toBeChecked();
   await page.goBack();
   await expect(page.getByLabel(th.checkout.player.label, { exact: true })).toHaveValue("12345689");
+  // รอให้เห็นแต่ละขั้นก่อน เพราะ goForward() อาจคืนค่าก่อนเบราว์เซอร์ย้ายเสร็จ แล้ว reload จะโหลดขั้นเก่า
   await page.goForward();
+  await expect(nextButton(page, 3)).toBeVisible();
   await page.goForward();
+  await expect(payButton(page)).toBeEnabled();
+  await expect(page).toHaveURL(/step=3/);
   await page.reload();
   await expect(payButton(page)).toBeEnabled();
   await expect(summary(page)).toContainText("958.49");
