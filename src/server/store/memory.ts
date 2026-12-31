@@ -141,7 +141,10 @@ export function createMemoryStore(): MockStore {
     },
 
     async openEvents(requestedId) {
-      if (requestedId === null) return { cursor: lastEventId, missedEvents: false };
+      if (requestedId === null) {
+        // เหมือน Redis: หลัง reset ต้องเริ่มจาก 0-0 ไม่ใช่ ID ที่ถูกลบไปแล้ว
+        return { cursor: state.stream.at(-1)?.id ?? EMPTY_CURSOR, missedEvents: false };
+      }
       const known =
         requestedId === EMPTY_CURSOR || state.stream.some((entry) => entry.id === requestedId);
       return { cursor: requestedId, missedEvents: !known };

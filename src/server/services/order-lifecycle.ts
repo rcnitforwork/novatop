@@ -113,7 +113,7 @@ export function advanceDue(
   return events.length > 0 ? { order: current, events } : null;
 }
 
-async function readOrder(id: string): Promise<StoredOrder | null> {
+export async function readOrder(id: string): Promise<StoredOrder | null> {
   return (await getStore().getOrder(id)) ?? findSeedOrder(id) ?? null;
 }
 

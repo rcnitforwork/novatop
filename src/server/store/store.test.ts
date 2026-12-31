@@ -202,6 +202,15 @@ function storeContract(createSubject: () => MockStore) {
     expect(events).toHaveLength(1);
   });
 
+  it("event: เริ่มฟังหลัง reset แล้วหลุด ต้องอ่านต่อได้โดยไม่พลาด event", async () => {
+    await store.createOrder(createInput());
+    await store.reset();
+    const { cursor } = await store.openEvents(null);
+    await store.updateOrder(changeTo(seedOrder(), "PAID"));
+    expect((await store.openEvents(cursor)).missedEvents).toBe(false);
+    expect((await store.readEvents(cursor, 0, HOUR_MS)).events).toHaveLength(1);
+  });
+
   it("event: Last-Event-ID ที่ถูกลบไปแล้วต้องบอกให้โหลดใหม่", async () => {
     await store.createOrder(createInput());
     expect((await store.openEvents("1000-0")).missedEvents).toBe(true);

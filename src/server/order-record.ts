@@ -11,4 +11,6 @@ export interface StoredOrder
   readonly playerId: string;
   /** เวลา (epoch ms) ที่จะเปลี่ยนสถานะเองครั้งถัดไป null คือไม่เปลี่ยนเอง */
   readonly nextStatusAt: number | null;
+  /** ผู้ตรวจเคยใช้ set-status กับออเดอร์นี้ ระบบจำลองจึงต้องไม่ไปขยับซ้อน */
+  readonly manualControl?: true;
 }

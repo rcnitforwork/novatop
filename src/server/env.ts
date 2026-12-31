@@ -39,6 +39,11 @@ export function getSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
   return secret;
 }
 
+/** null คือไม่ได้ตั้งค่าไว้ ซึ่งต้องปิด dev endpoint ทั้งหมด */
+export function getDevReviewKey(env: NodeJS.ProcessEnv = process.env): string | null {
+  return env.DEV_REVIEW_KEY || null;
+}
+
 /** บน Serverless แต่ละ request อาจไปคนละ instance จึงเก็บ state ใน memory ไม่ได้ */
 export function isServerless(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME);
