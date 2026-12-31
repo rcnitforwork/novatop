@@ -71,11 +71,31 @@ export async function readJson<T>(request: NextRequest, schema: z.ZodType<T>): P
   return result.data;
 }
 
+/** ค่าที่ส่งซ้ำได้ รองรับทั้ง `name=a&name=b` และ `name[]=a&name[]=b` */
+export function readList(params: URLSearchParams, name: string): string[] {
+  return [...params.getAll(name), ...params.getAll(`${name}[]`)].filter((value) => value !== "");
+}
+
+/** ตรวจ query string โดยถือว่าค่าว่างคือไม่ได้ส่งมา */
+export function parseQuery<T>(
+  params: URLSearchParams,
+  schema: z.ZodType<T>,
+  listNames: readonly string[] = [],
+): T {
+  const input: Record<string, unknown> = {};
+  for (const [name, value] of params) if (value !== "") input[name] = value;
+  for (const name of listNames) input[name] = readList(params, name);
+
+  const result = schema.safeParse(input);
+  if (!result.success) throw validationError(result.error);
+  return result.data;
+}
+
 /** null คือ request นี้ไม่โดน Chaos Mode */
 export function pickChaosError(random: () => number): ApiError | null {
   const roll = random();
   if (roll < CHAOS_SERVER_ERROR_RATE) {
-    return new ApiError(500, "SERVER_ERROR", "Simulated server error (chaos mode)");
+    return new ApiError(500, "INTERNAL_SERVER_ERROR", "Simulated server error (chaos mode)");
   }
   if (roll < CHAOS_SERVER_ERROR_RATE + CHAOS_RATE_LIMIT_RATE) {
     return new ApiError(429, "RATE_LIMITED", "Simulated rate limit (chaos mode)", {
@@ -93,7 +113,7 @@ function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   // รายละเอียดอยู่ใน log ของ server เท่านั้น
   console.error("[api] Unexpected error", error);
-  return new ApiError(500, "SERVER_ERROR", "Unexpected server error");
+  return new ApiError(500, "INTERNAL_SERVER_ERROR", "Unexpected server error");
 }
 
 type RouteHandler<Context> = (request: NextRequest, context: Context) => Promise<Response>;

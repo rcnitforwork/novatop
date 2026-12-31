@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextResponse } from "next/server";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { POST as logout } from "@/app/api/auth/logout/route";
 import { POST as requestCode } from "@/app/api/auth/otp/request/route";
@@ -9,42 +9,15 @@ import { apiRoute, pickChaosError, pickLatencyMs } from "./http";
 import { parseSession, readSession, SESSION_COOKIE } from "./session";
 import { pseudonymize, safeEqual, signToken, verifyToken } from "./signing";
 import { getStore } from "./store";
+import { apiRequest, errorCode, setupApiTest } from "./testing";
 
 const EMAIL = "mint@example.com";
 const dataSchema = z.object({ value: z.string() });
 
-function post(body: unknown, headers: Record<string, string> = {}): NextRequest {
-  return new NextRequest("http://localhost/api/test", {
-    method: "POST",
-    headers,
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
-}
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  apiRequest("POST", "/api/test", { body, headers });
 
-async function errorCode(response: Response): Promise<string> {
-  return (await response.json()).error.code;
-}
-
-beforeEach(async () => {
-  vi.stubEnv("SESSION_SECRET", "test-secret-".repeat(4));
-  // เทสต์นี้ต้องใช้ memory เสมอ แม้เครื่องจะตั้ง env ของ Redis ไว้
-  for (const name of [
-    "UPSTASH_REDIS_REST_URL",
-    "UPSTASH_REDIS_REST_TOKEN",
-    "KV_REST_API_URL",
-    "KV_REST_API_TOKEN",
-  ]) {
-    vi.stubEnv(name, "");
-  }
-  // หน่วงขั้นต่ำ 200 ms เพื่อให้เทสต์เร็ว
-  vi.spyOn(Math, "random").mockReturnValue(0);
-  await getStore().reset();
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-});
+setupApiTest();
 
 describe("token ที่เซ็นแล้ว", () => {
   const token = () => signToken("quote", { value: "ก" }, 1000);
@@ -179,7 +152,7 @@ describe("Login ด้วย OTP", () => {
 
   it("ขอรหัสซ้ำเร็วเกินไปได้ 429 พร้อม Retry-After", async () => {
     const first = await requestCode(post({ email: EMAIL }), undefined);
-    expect(await first.json()).toEqual({ expiresInSeconds: 300, resendAfterSeconds: 30 });
+    expect(await first.json()).toEqual({ expiresInSeconds: 300, resendAfterSeconds: 60 });
     const second = await requestCode(post({ email: EMAIL }), undefined);
     expect(second.status).toBe(429);
     expect(Number(second.headers.get("Retry-After"))).toBeGreaterThan(0);

@@ -6,7 +6,7 @@ import { getStore } from "../store";
 /** รหัสจำลองที่โจทย์กำหนด */
 const MOCK_OTP = "123456";
 const OTP_TTL_SECONDS = 5 * 60;
-const RESEND_COOLDOWN_SECONDS = 30;
+const RESEND_COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
 
 /** ทำให้ Mint@Example.com และ mint@example.com เป็นบัญชีเดียวกัน */

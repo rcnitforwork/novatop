@@ -28,3 +28,18 @@ export interface Game {
   readonly descriptionHtml: LocalizedText;
   readonly packages: readonly GamePackage[];
 }
+
+/** การ์ดเกมในหน้า Catalog */
+export interface GameSummary
+  extends Pick<Game, "slug" | "name" | "tagline" | "category" | "platforms" | "popularity"> {
+  /** ราคาต่ำสุดของแพ็กเกจที่ยังซื้อได้ (สตางค์) */
+  readonly startingPrice: number;
+}
+
+export interface GameList {
+  readonly items: readonly GameSummary[];
+  /** จำนวนเกมทั้งหมดที่ตรงเงื่อนไข ไม่ใช่เฉพาะหน้านี้ */
+  readonly total: number;
+  /** null คือไม่มีหน้าถัดไป */
+  readonly nextCursor: string | null;
+}
