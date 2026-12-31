@@ -3,8 +3,8 @@
 เว็บพอร์ทัลเติมเกม: เลือกเกม → ชำระเงิน → ติดตามออเดอร์แบบ realtime
 สร้างด้วย Next.js 16 (App Router), TypeScript และ Tailwind CSS v4
 
-> **สถานะ:** จบเฟส 3 มี Mock API ครบ, Header, Catalog และ Game Detail แล้ว
-> หน้า Login, Checkout และ Order Center ยังไม่ได้ทำ ลิงก์ไปหน้าเหล่านี้จึงขึ้น 404
+> **สถานะ:** จบเฟส 4 เลือกเกม, Login และชำระเงินได้ครบแล้ว
+> หน้า Order Center และ Order Detail ยังไม่ได้ทำ เมนู "ออเดอร์ของฉัน" จะให้ Login ก่อน แล้วขึ้น 404
 
 ## วิธีรัน
 
@@ -26,20 +26,32 @@ npm run dev                  # http://localhost:3000
 | `npm run build` แล้ว `npm start` | รันแบบ production |
 | `node scripts/generate-covers.mjs` | สร้างภาพปกเกมใหม่ |
 
+### ลองชำระเงิน
+
+1. เลือกแพ็กเกจในหน้าเกม แล้วกดไปหน้าชำระเงิน
+2. Login ด้วยอีเมลใดก็ได้ ใช้ OTP `123456`
+3. ใส่ Player ID เป็นตัวเลข 6–12 หลัก เช่น `12345689`
+4. เลือก PromptPay แล้วกด "จำลองการสแกนจ่าย" ในหน้า QR ส่วนบัตรและ Wallet ชำระสำเร็จเองในไม่กี่วินาที
+
+ทั้งหมดเป็นการจำลอง ไม่มีการตัดเงินจริง และ QR ใช้จ่ายเงินไม่ได้
+
 ## ทำอะไรไปแล้ว
 
 | ระดับ | งาน | สถานะ |
 |---|---|---|
 | MUST | สองภาษา, ธีม Light / Dark / System | เสร็จ |
 | MUST | กฎราคาและ state machine พร้อม unit test | เสร็จ |
-| MUST | Mock API, SSE และ dev endpoint | เสร็จ ยังไม่ได้ลองบน Vercel |
+| MUST | Mock API, SSE และ dev endpoint | เสร็จ SSE ผ่านบน Vercel Preview แล้ว |
 | MUST | Catalog: ค้นหา กรอง เรียง ทุกค่าอยู่ใน URL | เสร็จ |
 | MUST | Game Detail และ sanitize HTML | เสร็จ |
 | MUST | Metadata, `sitemap.xml`, `robots.txt` | เสร็จ |
 | SHOULD | โหลดเพิ่มด้วย cursor ใช้คีย์บอร์ดได้ | เสร็จ |
 | SHOULD | Breadcrumb, JSON-LD, ภาพ OG ต่อเกม | เสร็จ |
 | SHOULD | Security headers | เสร็จ |
-| MUST | Login, Checkout | ยังไม่ทำ (เฟส 4) |
+| MUST | Login ด้วย Email + OTP และกลับหน้าเดิมอย่างปลอดภัย | เสร็จ |
+| MUST | Checkout 3 ขั้น, คูปอง, QR 15 นาที | เสร็จ |
+| MUST | กดชำระซ้ำหรือ refresh แล้วได้ออเดอร์เดียว, ยืนยันใหม่เมื่อราคาเปลี่ยน | เสร็จ ยังไม่มี E2E ใน repo (เฟส 6) |
+| SHOULD | ย้าย focus เมื่อเปลี่ยนขั้น และบอกขั้นให้ Screen Reader | เสร็จ |
 | MUST | Order Center, Order Detail | ยังไม่ทำ (เฟส 5) |
 | MUST | E2E, CI, Live Demo | ยังไม่ทำ (เฟส 6) |
 
@@ -64,17 +76,21 @@ npm run dev                  # http://localhost:3000
 |---|---|---|
 | Catalog | หัวข้อเป็น static ส่วนรายการเกม render ที่ server ทุก request แล้ว stream ตามมา | รายการขึ้นกับ URL และราคาปัจจุบัน |
 | Game Detail | ชื่อ ภาพ คำอธิบาย และ metadata เป็น static ทั้ง 64 หน้า ส่วนราคาอ่านทุก request | หน้าแสดงเร็ว แต่ราคาต้องไม่เก่าหลัง `bump-prices` |
+| Login | หัวและกรอบเป็น static ส่วนฟอร์มอ่าน cookie ทุก request | คนที่ Login แล้วต้องถูกส่งต่อทันที |
+| Checkout | หัวข้อเป็น static ส่วนแพ็กเกจอ่านที่ server ทุก request ขั้นตอนทำงานในเบราว์เซอร์ | ราคาต้องเป็นปัจจุบัน และข้อมูลที่กรอกต้องไม่อยู่ใน URL |
 | Sitemap, robots | static ตอน build | ข้อมูลเกมอยู่ในโค้ด |
 | ภาพ OG | สร้างเมื่อมีคนเรียก แล้วให้ CDN เก็บไว้ 1 วัน | ไม่ต้องสร้าง 66 ภาพทุกครั้งที่ build |
 
 ## ผลวัด
 
-วัดบนเครื่องพัฒนาด้วย `next start` และ state ใน memory (Lighthouse 13.9.1 แบบ Mobile หน้าละ 2 รอบ ได้คะแนนเท่ากัน) **ยังไม่ได้วัดบน Vercel ที่ใช้ Redis จริง**
+วัดบนเครื่องพัฒนาด้วย `next start` และ state ใน memory (Lighthouse 13.9.1 แบบ Mobile หน้าละ 2 รอบ ได้คะแนนเท่ากัน) ตารางนี้วัดเมื่อจบเฟส 3 **ยังไม่ได้วัดซ้ำหลังเฟส 4 และยังไม่ได้วัดบน Vercel ที่ใช้ Redis จริง**
 
 | หน้า | Performance | Accessibility | Best Practices | SEO | LCP | CLS | JS (gzip) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `/th` | 100 | 100 | 100 | 100 | 1.6 s | 0 | 159 KB |
 | `/th/games/starfall-legends` | 100 | 100 | 100 | 100 | 1.4 s | 0 | 157 KB |
+
+หลังเฟส 4 นับขนาดไฟล์ JS ที่ HTML อ้างถึงแล้วบีบด้วย gzip ได้ 161 KB (Catalog) และ 158 KB (Game Detail) ยังต่ำกว่าเกณฑ์ 180 KB วิธีนับต่างจาก Lighthouse จึงเทียบกับตารางตรงๆ ไม่ได้
 
 ## เอกสารอื่น
 
