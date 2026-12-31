@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getJson, kindFromStatus, kindFromUnknown, parseRetryAfter, RequestError } from "./request-error";
+import {
+  getJson,
+  kindFromStatus,
+  kindFromUnknown,
+  parseRetryAfter,
+  postJson,
+  RequestError,
+} from "./request-error";
 
 const reply = (status: number, code = "X", headers: Record<string, string> = {}) =>
   Response.json(status < 400 ? { ok: true } : { error: { code } }, { status, headers });
@@ -83,5 +90,44 @@ describe("getJson", () => {
   it("server ตอบ error ที่ไม่ใช่ JSON ก็ยังแยกชนิดได้", async () => {
     mockFetch(new Response("<html>", { status: 404 }));
     expect(await failure(getJson("/x", async () => {}))).toMatchObject({ kind: "validation", code: "404" });
+  });
+});
+
+describe("postJson", () => {
+  it("ส่ง JSON พร้อม header และส่งชุดเดิมทุกครั้งที่ลองใหม่", async () => {
+    const fetchMock = mockFetch(reply(500), reply(201));
+    const options = { headers: { "Idempotency-Key": "k1" }, wait: async () => {} };
+    await postJson("/x", { a: 1 }, options);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
+      expect(init).toMatchObject({
+        method: "POST",
+        body: '{"a":1}',
+        headers: { "Content-Type": "application/json", "Idempotency-Key": "k1" },
+      });
+    }
+  });
+
+  it("retries: 0 ไม่ลองใหม่ให้เอง", async () => {
+    const fetchMock = mockFetch(reply(500), reply(200));
+    expect(await failure(postJson("/x", {}, { retries: 0 }))).toMatchObject({ kind: "server" });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("แยกรหัสและ details ของ API ให้หน้าจอใช้ต่อ", async () => {
+    mockFetch(Response.json({ error: { code: "PRICE_CHANGED", details: { n: 1 } } }, { status: 409 }));
+    const error = await failure(postJson("/x", {}));
+    expect(error).toMatchObject({ kind: "validation", apiCode: "PRICE_CHANGED", details: { n: 1 } });
+  });
+
+  it("ยกเลิกแล้ว throw AbortError ไม่ใช่ network error และไม่ลองต่อ", async () => {
+    const controller = new AbortController();
+    const fetchMock = mockFetch(reply(500), reply(200));
+    const error = await failure(
+      postJson("/x", {}, { signal: controller.signal, wait: async () => controller.abort() }),
+    );
+    expect(error).toMatchObject({ name: "AbortError" });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

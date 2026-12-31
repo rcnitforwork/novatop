@@ -1,0 +1,69 @@
+import { z } from "zod";
+import type { OrderDetail } from "./order";
+import { paymentMethods, type PriceBreakdown } from "./pricing";
+import type { Quote } from "./quote";
+import { orderStatuses } from "./state-machine";
+
+/** ตรวจข้อมูลที่ client ได้จาก API ก่อนนำไปแสดง */
+
+const satang = z.number().int().nonnegative();
+const localizedText = z.object({ th: z.string(), en: z.string() });
+
+export const priceSchema: z.ZodType<PriceBreakdown> = z.object({
+  subtotal: satang,
+  discount: satang,
+  afterDiscount: satang,
+  fee: satang,
+  total: satang,
+  vatIncluded: satang,
+});
+
+export const quoteSchema: z.ZodType<Quote> = z.object({
+  quoteId: z.string().min(1),
+  expiresAt: z.iso.datetime(),
+  gameSlug: z.string(),
+  packageId: z.string(),
+  paymentMethod: z.enum(paymentMethods),
+  couponCode: z.string().nullable(),
+  price: priceSchema,
+});
+
+export const orderDetailSchema: z.ZodType<OrderDetail> = z.object({
+  id: z.string(),
+  gameSlug: z.string(),
+  gameName: localizedText,
+  packageId: z.string(),
+  packageName: z.string(),
+  playerIdMasked: z.string(),
+  nickname: z.string(),
+  total: satang,
+  status: z.enum(orderStatuses),
+  seq: z.number().int().nonnegative(),
+  createdAt: z.iso.datetime(),
+  paymentMethod: z.enum(paymentMethods),
+  couponCode: z.string().nullable(),
+  price: priceSchema,
+  history: z.array(
+    z.object({
+      from: z.enum(orderStatuses).nullable(),
+      to: z.enum(orderStatuses),
+      seq: z.number().int().nonnegative(),
+      at: z.iso.datetime(),
+      reason: z.string().optional(),
+    }),
+  ),
+  paymentExpiresAt: z.iso.datetime().nullable(),
+  topupCode: z.string().nullable(),
+});
+
+export const playerSchema = z.object({ nickname: z.string() });
+
+/** details ของ 409 PRICE_CHANGED */
+export const priceChangedSchema = z.object({
+  oldPrice: priceSchema,
+  newPrice: priceSchema,
+  quote: quoteSchema,
+});
+
+/** details ของ 409 QUOTE_EXPIRED */
+export const quoteExpiredSchema = z.object({ quote: quoteSchema });
