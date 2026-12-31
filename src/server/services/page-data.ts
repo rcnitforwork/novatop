@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import type { CatalogFilters } from "@/lib/catalog-query";
 import type { GameList, GamePackage } from "@/lib/game";
+import type { CheckoutSelection } from "@/lib/checkout-item";
 import { kindFromStatus, type ErrorKind } from "@/lib/request-error";
 import { pickChaosError, toApiError } from "../http";
 import { findSeedGame } from "../seed/games";
@@ -52,5 +53,30 @@ export function loadGamePackages(slug: string): Promise<PageResult<readonly Game
   return loadWithPrices((priceBumps) => {
     const game = findSeedGame(slug);
     return game ? withCurrentPrices(game, priceBumps).packages : [];
+  });
+}
+
+/** ค่าจาก URL อาจไม่มี ผิด หรือส่งมาหลายค่า ทั้งหมดถือว่าไม่ได้เลือกแพ็กเกจ */
+export function loadCheckoutSelection(
+  slug: unknown,
+  packageId: unknown,
+  locale: Locale,
+): Promise<PageResult<CheckoutSelection>> {
+  return loadWithPrices((priceBumps) => {
+    const seedGame = typeof slug === "string" ? findSeedGame(slug) : undefined;
+    const game = seedGame && withCurrentPrices(seedGame, priceBumps);
+    const gamePackage = game?.packages.find((item) => item.id === packageId);
+    if (!game || !gamePackage) return { type: "missing" };
+    if (gamePackage.soldOut) return { type: "soldOut", gameSlug: game.slug };
+    return {
+      type: "available",
+      item: {
+        gameSlug: game.slug,
+        gameName: game.name[locale],
+        packageId: gamePackage.id,
+        packageName: gamePackage.name,
+        price: gamePackage.price,
+      },
+    };
   });
 }
