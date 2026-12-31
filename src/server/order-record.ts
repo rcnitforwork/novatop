@@ -1,0 +1,12 @@
+import type { OrderDetail } from "@/lib/order";
+
+/**
+ * ออเดอร์ที่เก็บฝั่ง server มี Player ID เต็ม
+ * ห้ามส่งออกจาก API ตรงๆ ต้องแปลงเป็น OrderSummary หรือ OrderDetail ก่อน
+ */
+export interface StoredOrder
+  extends Omit<OrderDetail, "playerIdMasked" | "total"> {
+  /** null คือออเดอร์ seed ซึ่งทุกบัญชีเห็นร่วมกัน */
+  readonly ownerId: string | null;
+  readonly playerId: string;
+}
