@@ -75,9 +75,9 @@ npm run dev                  # http://localhost:3000
 | MUST | สถานะ realtime ผ่าน SSE และประกาศให้ Screen Reader | เสร็จ มี E2E |
 | MUST | ยกเลิกแบบ optimistic และย้อนกลับเมื่อ server ปฏิเสธ | เสร็จ |
 | MUST | Order Detail พร้อม Timeline แบบ realtime | เสร็จ |
-| SHOULD | Export CSV สูงสุด 10,000 แถว | เสร็จ ยังไม่ได้เปิดไฟล์ใน Excel จริง |
+| SHOULD | Export CSV สูงสุด 10,000 แถว | เสร็จ เปิดใน Excel จริงแล้ว |
 | SHOULD | กราฟ 30 วันและสัดส่วนสถานะ พร้อมตารางทางเลือก | เสร็จ |
-| SHOULD | พิมพ์ใบเสร็จ A4 | เสร็จ E2E ตรวจว่าได้หนึ่งหน้า A4 ยังไม่ได้พิมพ์ลงกระดาษ |
+| SHOULD | พิมพ์ใบเสร็จ A4 | เสร็จ E2E ตรวจว่าได้หนึ่งหน้า A4 และพิมพ์ลงกระดาษจริงแล้ว |
 | MUST | E2E: ชำระสำเร็จ, กดซ้ำได้ออเดอร์เดียว, `PRICE_CHANGED` | เสร็จ |
 | MUST | GitHub Actions บน Pull Request | เสร็จ |
 | SHOULD | axe ใน E2E ไม่พบปัญหา serious / critical | เสร็จ ตรวจหน้าหลักและทุกขั้นของ Checkout ทั้งสองธีม |
@@ -93,10 +93,18 @@ npm run dev                  # http://localhost:3000
 - **Command Palette:** ค้นหาด้วย Order ID ได้แล้วใน Order Center
 - **`/api/vitals`:** ต้องเก็บข้อมูลเพิ่มใน Redis ซึ่งมีโควตาจำกัด จึงวัดด้วย Lighthouse แทน และ**ไม่มีค่า INP จากผู้ใช้จริง**
 
-### ยังไม่ได้ตรวจ
+### ตรวจด้วยตัวเอง
 
-- เปิดไฟล์ CSV ใน Excel จริง และพิมพ์ใบเสร็จลงกระดาษจริง
-- Safari, มือถือเครื่องจริง และ Screen Reader จริง (รัน Checkout บน Firefox และ WebKit ของ Playwright ผ่านแล้ว แต่ WebKit ไม่ใช่ Safari ตัวจริง)
+ผู้พัฒนาตรวจกับอุปกรณ์จริงแล้วผ่านทุกข้อ
+
+| รายการ | ตรวจด้วย | ผล |
+|---|---|---|
+| เปิดไฟล์ CSV ที่ส่งออก | Microsoft Excel บน Windows | ภาษาไทยปกติ และกันสูตรได้ |
+| พิมพ์ใบเสร็จลงกระดาษ | กระดาษ A4 | หน้าเดียว ไม่มีรหัสเติมเกม |
+| Safari และมือถือเครื่องจริง | iPhone 13 Pro Max | ผ่าน |
+| Screen Reader | Narrator บน Windows 11 | ผ่าน |
+
+นอกจากนี้ E2E ของ Checkout ผ่านบน Firefox และ WebKit ของ Playwright ส่วน Safari บน macOS และ VoiceOver ไม่ได้ทดสอบ
 
 ## SEO
 
