@@ -5,6 +5,7 @@ import { ChevronDown, LogOut, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { clearAllDrafts } from "@/components/checkout/checkout-storage";
 import { buttonClass } from "@/components/ui/button";
 import { Dropdown, dropdownItemClass } from "@/components/ui/dropdown";
 import { useI18n } from "@/i18n/client";
@@ -26,6 +27,8 @@ function LoggedInMenu({ user }: { user: HeaderUser }) {
       .catch(() => false);
     setStatus(ok ? "idle" : "failed");
     if (!ok) return;
+    // Player ID ที่กรอกค้างไว้ต้องไม่เหลือให้คนถัดไปที่ใช้เครื่องนี้
+    clearAllDrafts();
     close();
     router.refresh();
   };
