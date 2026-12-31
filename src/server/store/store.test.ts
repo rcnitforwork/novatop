@@ -25,10 +25,10 @@ function seedOrder(): StoredOrder {
 }
 
 let nextId = 0;
-function newOrder(ownerId = "user-a"): CreateOrderInput["order"] {
+function newOrder(ownerId = "user-a", nextStatusAt: number | null = null): CreateOrderInput["order"] {
   nextId += 1;
   const id = `ORD-1798700000000-${String(nextId % 1000).padStart(3, "0")}`;
-  return { ...seedOrder(), id, ownerId, nickname: "=น้องส้ม" };
+  return { ...seedOrder(), id, ownerId, nickname: "=น้องส้ม", nextStatusAt };
 }
 
 function createInput(overrides: Partial<CreateOrderInput> = {}): CreateOrderInput {
@@ -37,7 +37,6 @@ function createInput(overrides: Partial<CreateOrderInput> = {}): CreateOrderInpu
     idempotencyKey: randomUUID(),
     expectedPriceBumps: 0,
     singleUseCoupon: null,
-    dueAt: null,
     ...overrides,
   };
 }
@@ -45,7 +44,7 @@ function createInput(overrides: Partial<CreateOrderInput> = {}): CreateOrderInpu
 function changeTo(order: StoredOrder, status: OrderStatus): UpdateOrderInput {
   const seq = order.seq + 1;
   const event: OrderEvent = { orderId: order.id, status, seq, at: "2026-12-31T00:00:00.000Z" };
-  return { order: { ...order, status, seq }, expectedSeq: order.seq, events: [event], dueAt: null };
+  return { order: { ...order, status, seq, nextStatusAt: null }, expectedSeq: order.seq, events: [event] };
 }
 
 /** พฤติกรรมที่ store ทุกแบบต้องเหมือนกัน */
@@ -131,19 +130,33 @@ function storeContract(createSubject: () => MockStore) {
       store.updateOrder(changeTo(order, "PAID")),
       store.updateOrder(changeTo(order, "CANCELLED")),
     ]);
-    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(results.filter((result) => result === "updated")).toHaveLength(1);
     expect((await store.getOrder(order.id))?.seq).toBe(order.seq + 1);
   });
 
   it("แก้ seed ครั้งแรกได้ ครั้งที่สองด้วย seq เก่าไม่ได้", async () => {
     const order = seedOrder();
-    expect(await store.updateOrder(changeTo(order, "PAID"))).toBe(true);
-    expect(await store.updateOrder(changeTo(order, "CANCELLED"))).toBe(false);
+    expect(await store.updateOrder(changeTo(order, "PAID"))).toBe("updated");
+    expect(await store.updateOrder(changeTo(order, "CANCELLED"))).toBe("conflict");
     expect((await store.getOrder(order.id))?.status).toBe("PAID");
   });
 
+  it("คำสั่งจากผู้ใช้แก้ออเดอร์ที่เลยกำหนดแล้วไม่ได้ แต่ระบบยังเดินสถานะได้", async () => {
+    const overdue = createInput({ order: newOrder("user-a", Date.now() - 5000) });
+    const active = createInput({ order: newOrder("user-a", Date.now() + HOUR_MS) });
+    await store.createOrder(overdue);
+    await store.createOrder(active);
+
+    const pay = (order: StoredOrder) =>
+      store.updateOrder({ ...changeTo(order, "PAID"), rejectIfDue: true });
+    expect(await pay(overdue.order)).toBe("due");
+    expect((await store.getOrder(overdue.order.id))?.status).toBe("PENDING_PAYMENT");
+    expect(await pay(active.order)).toBe("updated");
+    expect(await store.updateOrder(changeTo(overdue.order, "EXPIRED"))).toBe("updated");
+  });
+
   it("แก้ออเดอร์ของผู้ใช้ที่ไม่มีอยู่ไม่ได้", async () => {
-    expect(await store.updateOrder(changeTo(newOrder(), "PAID"))).toBe(false);
+    expect(await store.updateOrder(changeTo(newOrder(), "PAID"))).toBe("conflict");
   });
 
   it("รายการของผู้ใช้มีของตัวเองกับ seed ที่ถูกแก้ ไม่มีของคนอื่น", async () => {
@@ -195,8 +208,8 @@ function storeContract(createSubject: () => MockStore) {
   });
 
   it("ออเดอร์ที่ถึงเวลา: เรียงตามเวลา และหายไปเมื่อไม่มีกำหนดแล้ว", async () => {
-    const late = createInput({ dueAt: 2000 });
-    const early = createInput({ dueAt: 1000 });
+    const late = createInput({ order: newOrder("user-a", 2000) });
+    const early = createInput({ order: newOrder("user-a", 1000) });
     await store.createOrder(late);
     await store.createOrder(early);
     const dueAt = async (now: number) =>
@@ -247,7 +260,7 @@ function storeContract(createSubject: () => MockStore) {
   });
 
   it("reset ล้างทุกอย่าง", async () => {
-    const input = createInput({ singleUseCoupon: "ONEUSE", dueAt: 1 });
+    const input = createInput({ order: newOrder("user-a", 1), singleUseCoupon: "ONEUSE" });
     await store.createOrder(input);
     await store.bumpPrices();
     await store.setChaos(true);

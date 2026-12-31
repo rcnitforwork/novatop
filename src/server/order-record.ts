@@ -9,4 +9,6 @@ export interface StoredOrder
   /** null คือออเดอร์ seed ซึ่งทุกบัญชีเห็นร่วมกัน */
   readonly ownerId: string | null;
   readonly playerId: string;
+  /** เวลา (epoch ms) ที่จะเปลี่ยนสถานะเองครั้งถัดไป null คือไม่เปลี่ยนเอง */
+  readonly nextStatusAt: number | null;
 }

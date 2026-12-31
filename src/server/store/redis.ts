@@ -9,9 +9,10 @@ import {
   MAX_STREAM_EVENTS,
   type MockStore,
   type StreamEvent,
+  type UpdateOrderResult,
 } from "./types";
 
-/** ออเดอร์และ Idempotency-Key ต้องหมดอายุพร้อมกัน ไม่อย่างนั้น key เดิมอาจสร้างออเดอร์ที่สองได้ */
+/** key เดิมคืนออเดอร์เดิมได้ 30 วันหลังสร้าง ส่วนออเดอร์นับใหม่ทุกครั้งที่แก้ จึงอยู่นานกว่า key เสมอ */
 const ORDER_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /*
@@ -36,9 +37,15 @@ return {'created'}
 const UPDATE_ORDER = `
 local current = redis.call('GET', KEYS[1])
 if current then
-  if cjson.decode(current).seq ~= tonumber(ARGV[3]) then return 0 end
+  local order = cjson.decode(current)
+  if order.seq ~= tonumber(ARGV[3]) then return 'conflict' end
+  -- ใช้นาฬิกาของ Redis เพราะเวลาของแต่ละ instance อาจไม่ตรงกัน
+  if ARGV[8] == '1' and type(order.nextStatusAt) == 'number' then
+    local time = redis.call('TIME')
+    if order.nextStatusAt <= time[1] * 1000 + math.floor(time[2] / 1000) then return 'due' end
+  end
 elseif ARGV[4] ~= '1' then
-  return 0
+  return 'conflict'
 end
 
 redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[5])
@@ -48,10 +55,10 @@ if ARGV[6] == '' then
 else
   redis.call('ZADD', KEYS[3], ARGV[6], ARGV[1])
 end
-for i = 8, #ARGV do
+for i = 9, #ARGV do
   redis.call('XADD', KEYS[4], 'MAXLEN', '~', ARGV[7], '*', 'e', ARGV[i])
 end
-return 1
+return 'updated'
 `;
 
 /** รวมทุกอย่างที่ SSE ต้องอ่านในหนึ่งรอบไว้ในคำสั่งเดียว เพื่อประหยัดโควตา */
@@ -141,7 +148,7 @@ export function createRedisStore(config: RedisConfig, prefix: string): MockStore
       return Number(await redis.sismember(keys.usedCoupons(ownerId), couponCode)) === 1;
     },
 
-    async createOrder({ order, idempotencyKey, expectedPriceBumps, singleUseCoupon, dueAt }) {
+    async createOrder({ order, idempotencyKey, expectedPriceBumps, singleUseCoupon }) {
       const event: StreamEvent = {
         event: creationEvent(order),
         ownerId: order.ownerId,
@@ -167,7 +174,7 @@ export function createRedisStore(config: RedisConfig, prefix: string): MockStore
           String(ORDER_TTL_SECONDS),
           String(expectedPriceBumps),
           singleUseCoupon ?? "",
-          dueAt === null ? "" : String(dueAt),
+          order.nextStatusAt === null ? "" : String(order.nextStatusAt),
           JSON.stringify(event),
           String(MAX_STREAM_EVENTS),
         ],
@@ -175,10 +182,10 @@ export function createRedisStore(config: RedisConfig, prefix: string): MockStore
       return outcome === "replayed" ? { outcome, orderId } : { outcome };
     },
 
-    async updateOrder({ order, expectedSeq, events, fromDev = false, dueAt }) {
+    async updateOrder({ order, expectedSeq, events, fromDev = false, rejectIfDue = false }) {
       const { ownerId } = order;
       const payloads = events.map((event): StreamEvent => ({ event, ownerId, fromDev }));
-      const updated = await redis.eval<string[], number>(
+      return redis.eval<string[], UpdateOrderResult>(
         UPDATE_ORDER,
         [
           keys.order(order.id),
@@ -192,12 +199,12 @@ export function createRedisStore(config: RedisConfig, prefix: string): MockStore
           String(expectedSeq),
           ownerId === null ? "1" : "0",
           String(ORDER_TTL_SECONDS),
-          dueAt === null ? "" : String(dueAt),
+          order.nextStatusAt === null ? "" : String(order.nextStatusAt),
           String(MAX_STREAM_EVENTS),
+          rejectIfDue ? "1" : "0",
           ...payloads.map((payload) => JSON.stringify(payload)),
         ],
       );
-      return Number(updated) === 1;
     },
     async clearDue(orderId) {
       await redis.zrem(keys.due, orderId);

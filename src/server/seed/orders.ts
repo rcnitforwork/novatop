@@ -103,6 +103,7 @@ function buildOrder(seed: OrderSeed): StoredOrder {
     createdAt: history[0].at,
     // วันที่ของ seed คงที่ ถ้ามีกำหนดหมดอายุ ออเดอร์รอชำระจะหมดอายุทันทีทั้งหมด
     paymentExpiresAt: null,
+    nextStatusAt: null,
     topupCode: latest.to === "COMPLETED" ? seed.topupCode : null,
   };
 }

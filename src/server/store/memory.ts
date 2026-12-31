@@ -65,9 +65,10 @@ export function createMemoryStore(): MockStore {
     if (state.stream.length > MAX_STREAM_EVENTS) state.stream.shift();
   };
 
-  const setDue = (orderId: string, dueAt: number | null) => {
-    if (dueAt === null) state.due.delete(orderId);
-    else state.due.set(orderId, dueAt);
+  const saveOrder = (order: StoredOrder) => {
+    state.orders.set(order.id, JSON.stringify(order));
+    if (order.nextStatusAt === null) state.due.delete(order.id);
+    else state.due.set(order.id, order.nextStatusAt);
   };
 
   return {
@@ -112,26 +113,28 @@ export function createMemoryStore(): MockStore {
         state.usedCoupons.add(couponKey);
       }
 
-      state.orders.set(order.id, JSON.stringify(order));
+      saveOrder(order);
       state.idempotency.set(key, order.id);
-      setDue(order.id, input.dueAt);
       appendEvent({ event: creationEvent(order), ownerId: order.ownerId, fromDev: false });
       return { outcome: "created" };
     },
 
-    async updateOrder({ order, expectedSeq, events, fromDev = false, dueAt }) {
+    async updateOrder({ order, expectedSeq, events, fromDev = false, rejectIfDue = false }) {
       const json = state.orders.get(order.id);
       if (json === undefined) {
         // ออเดอร์ seed ที่ยังไม่เคยถูกแก้จะไม่มีใน store แต่ออเดอร์ของผู้ใช้ต้องมี
-        if (order.ownerId !== null) return false;
-      } else if (parseOrder(json).seq !== expectedSeq) {
-        return false;
+        if (order.ownerId !== null) return "conflict";
+      } else {
+        const current = parseOrder(json);
+        if (current.seq !== expectedSeq) return "conflict";
+        if (rejectIfDue && current.nextStatusAt !== null && current.nextStatusAt <= Date.now()) {
+          return "due";
+        }
       }
 
-      state.orders.set(order.id, JSON.stringify(order));
-      setDue(order.id, dueAt);
+      saveOrder(order);
       for (const event of events) appendEvent({ event, ownerId: order.ownerId, fromDev });
-      return true;
+      return "updated";
     },
     async clearDue(orderId) {
       state.due.delete(orderId);

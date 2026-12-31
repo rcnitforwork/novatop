@@ -40,3 +40,13 @@ export interface OrderDetail extends OrderSummary {
   /** มีเฉพาะเมื่อสถานะเป็น COMPLETED */
   readonly topupCode: string | null;
 }
+
+export interface OrderList {
+  readonly items: readonly OrderSummary[];
+  /** จำนวนออเดอร์ทั้งหมดที่ตรงเงื่อนไข */
+  readonly total: number;
+  /** เริ่มจาก 1 */
+  readonly page: number;
+  readonly limit: number;
+  readonly pageCount: number;
+}

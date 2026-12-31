@@ -23,8 +23,6 @@ export interface CreateOrderInput {
   readonly expectedPriceBumps: number;
   /** คูปองที่ใช้ได้ครั้งเดียวต่อผู้ใช้ null คือไม่มีคูปองแบบนี้ */
   readonly singleUseCoupon: string | null;
-  /** เวลา (epoch ms) ที่ออเดอร์จะเปลี่ยนสถานะเองครั้งถัดไป */
-  readonly dueAt: number | null;
 }
 
 export type CreateOrderResult =
@@ -42,8 +40,19 @@ export interface UpdateOrderInput {
   readonly expectedSeq: number;
   readonly events: readonly OrderEvent[];
   readonly fromDev?: boolean;
-  readonly dueAt: number | null;
+  /**
+   * true คือคำสั่งจากผู้ใช้ (ยกเลิก, จ่ายเงิน) ถ้าออเดอร์ในขณะนั้นเลย nextStatusAt แล้ว
+   * จะไม่แก้และตอบ "due" ตรวจในขั้นเดียวกับการบันทึก จึงจ่ายเงินหลังหมดอายุไม่ได้
+   */
+  readonly rejectIfDue?: boolean;
 }
+
+export type UpdateOrderResult =
+  | "updated"
+  /** ออเดอร์ถูกแก้ไปก่อนแล้ว */
+  | "conflict"
+  /** ถึงเวลาเปลี่ยนสถานะเองแล้ว ต้องเดินสถานะนั้นก่อน */
+  | "due";
 
 export interface EventCursor {
   readonly cursor: string;
@@ -89,8 +98,8 @@ export interface MockStore {
   findOrderIdByKey(ownerId: string, idempotencyKey: string): Promise<string | null>;
   isCouponUsed(ownerId: string, couponCode: string): Promise<boolean>;
   createOrder(input: CreateOrderInput): Promise<CreateOrderResult>;
-  /** คืน false ถ้าออเดอร์ถูกแก้ไปก่อนแล้ว และจะไม่บันทึกอะไรเลย */
-  updateOrder(input: UpdateOrderInput): Promise<boolean>;
+  /** ถ้าผลไม่ใช่ "updated" จะไม่บันทึกอะไรเลย */
+  updateOrder(input: UpdateOrderInput): Promise<UpdateOrderResult>;
   /** เลิกติดตามเวลาของออเดอร์ที่ไม่มีอยู่แล้ว */
   clearDue(orderId: string): Promise<void>;
 
