@@ -7,6 +7,7 @@ import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { formatBaht } from "@/i18n/format";
+import { checkoutHref } from "@/lib/checkout-item";
 import type { GamePackage } from "@/lib/game";
 import { summaryColumnClass } from "./layout";
 
@@ -65,7 +66,7 @@ export function PackagePurchase({ slug, gameName, packages }: PackagePurchasePro
   const checkoutButton = (className: string) =>
     selected ? (
       <Link
-        href={`/${locale}/checkout?${new URLSearchParams({ game: slug, package: selected.id })}`}
+        href={checkoutHref(locale, slug, selected.id)}
         prefetch={false}
         className={buttonClass("primary", "md", className)}
       >

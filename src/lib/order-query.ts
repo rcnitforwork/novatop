@@ -98,3 +98,7 @@ export function nextSort(current: OrderSort, column: OrderSortColumn): OrderSort
   if (current.column === column) return { column, descending: !current.descending };
   return { column, descending: column === "createdAt" || column === "total" };
 }
+
+export function orderHref(locale: string, id: string): string {
+  return `/${locale}/orders/${id}`;
+}

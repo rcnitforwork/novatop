@@ -19,7 +19,7 @@ export function TopupCode({ code }: { code: string }) {
   };
 
   return (
-    <div className="mt-4 rounded-md border border-dashed border-strong p-4">
+    <div className="rounded-md border border-dashed border-strong p-4">
       <p className="text-small text-secondary">{t.topupCode}</p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
         <p className="font-mono text-h3 font-semibold select-all">{code}</p>

@@ -23,8 +23,8 @@ const WARNING_SECONDS = 120;
 
 interface PromptPayPanelProps {
   readonly order: OrderDetail;
-  /** นับจาก paymentExpiresAt ของ server */
-  readonly remainingSeconds: number;
+  /** นับจาก paymentExpiresAt ของ server null คือออเดอร์นี้ไม่มีกำหนดหมดอายุ */
+  readonly remainingSeconds: number | null;
   readonly onUpdate: (order: OrderDetail) => void;
 }
 
@@ -64,14 +64,18 @@ export function PromptPayPanel({ order, remainingSeconds, onUpdate }: PromptPayP
       <p className="mt-2 text-small text-secondary">{t.qrMock}</p>
       <p className="mt-4 text-small text-secondary">{summary.total}</p>
       <p className="price text-h2 font-semibold">{formatBaht(order.total, locale)}</p>
-      <p className="mt-2 text-small text-secondary">
-        {t.timeLeft}{" "}
-        <span role="timer" className="price text-h3 font-semibold text-primary">
-          {formatCountdown(remainingSeconds)}
-        </span>
-      </p>
+      {remainingSeconds === null ? (
+        <p className="mt-2 text-small text-secondary">{t.noExpiry}</p>
+      ) : (
+        <p className="mt-2 text-small text-secondary">
+          {t.timeLeft}{" "}
+          <span role="timer" className="price text-h3 font-semibold text-primary">
+            {formatCountdown(remainingSeconds)}
+          </span>
+        </p>
+      )}
       <p role="status" className="sr-only">
-        {remainingSeconds <= WARNING_SECONDS && t.almostExpired}
+        {remainingSeconds !== null && remainingSeconds <= WARNING_SECONDS && t.almostExpired}
       </p>
       <div className="mt-4 w-full max-w-90 space-y-3 text-left">
         {error && <RequestAlert key={error.serial} error={error} />}

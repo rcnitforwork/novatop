@@ -45,6 +45,11 @@ export interface OrderDetail extends OrderSummary {
   readonly topupCode: string | null;
 }
 
+/** ล้มเหลวได้ทั้งก่อนและหลังตัดเงิน จึงต้องดูจากประวัติ ห้ามเดาจากสถานะล่าสุด */
+export function wasCharged({ history }: Pick<OrderDetail, "history">): boolean {
+  return history.some(({ to }) => to === "PAID");
+}
+
 export interface OrderList {
   readonly items: readonly OrderSummary[];
   /** จำนวนออเดอร์ทั้งหมดที่ตรงเงื่อนไข */

@@ -11,7 +11,8 @@ import { useCountdown } from "@/components/ui/use-countdown";
 import { useI18n } from "@/i18n/client";
 import { fillTemplate, formatDateTime } from "@/i18n/format";
 import { gamePackageHref } from "@/lib/checkout-item";
-import type { OrderDetail } from "@/lib/order";
+import { orderHref } from "@/lib/order-query";
+import { wasCharged, type OrderDetail } from "@/lib/order";
 import { loginHref } from "@/lib/safe-redirect";
 import { CheckoutSkeleton } from "./checkout-skeleton";
 import { useCheckoutText, type CheckoutText } from "./checkout-text";
@@ -75,6 +76,7 @@ export function OrderPayment({ orderId }: { orderId: string }) {
 type StatusText = keyof Pick<
   CheckoutText["checkout"]["payment"],
   | "waiting"
+  | "waitingNoExpiry"
   | "confirming"
   | "paid"
   | "processing"
@@ -90,6 +92,7 @@ function statusText(order: OrderDetail, timeIsUp: boolean): StatusText {
   switch (order.status) {
     case "PENDING_PAYMENT":
       if (order.paymentMethod !== "PROMPTPAY") return "confirming";
+      if (order.paymentExpiresAt === null) return "waitingNoExpiry";
       return timeIsUp ? "expired" : "waiting";
     case "PAID":
       return "paid";
@@ -99,7 +102,7 @@ function statusText(order: OrderDetail, timeIsUp: boolean): StatusText {
       return "completed";
     case "FAILED":
       // ล้มเหลวหลังตัดเงินแล้ว ห้ามบอกว่ายังไม่มีการตัดเงิน
-      return order.history.some(({ to }) => to === "PAID") ? "failedPaid" : "failedUnpaid";
+      return wasCharged(order) ? "failedPaid" : "failedUnpaid";
     case "EXPIRED":
       return "expired";
     case "CANCELLED":
@@ -126,7 +129,8 @@ function OrderScreen({ order, updateFailed, refresh, accept }: OrderScreenProps)
   // ยึดเวลาหมดอายุจาก server เสมอ refresh แล้วจึงไม่เริ่มนับ 15 นาทีใหม่
   const remaining = useCountdown(paymentExpiresAt === null ? 0 : Date.parse(paymentExpiresAt));
   const waiting = status === "PENDING_PAYMENT" && order.paymentMethod === "PROMPTPAY";
-  const timeIsUp = waiting && remaining === 0;
+  // null คือไม่มีกำหนดหมดอายุ เช่น ออเดอร์ตัวอย่าง ห้ามแสดงว่าหมดเวลาหรือสร้างเวลาขึ้นเอง
+  const timeIsUp = waiting && paymentExpiresAt !== null && remaining === 0;
   const text = statusText(order, timeIsUp);
   const canOrderAgain = text === "failedUnpaid" || text === "expired" || text === "cancelled";
   const failed = status === "FAILED" || text === "expired" || text === "cancelled";
@@ -155,7 +159,11 @@ function OrderScreen({ order, updateFailed, refresh, accept }: OrderScreenProps)
             <p className="mt-3 text-small text-secondary">
               {t.orderId} <span className="font-mono font-semibold text-primary">{order.id}</span>
             </p>
-            {order.topupCode && <TopupCode code={order.topupCode} />}
+            {order.topupCode && (
+              <div className="mt-4">
+                <TopupCode code={order.topupCode} />
+              </div>
+            )}
             {updateFailed && (
               <div
                 role="alert"
@@ -173,7 +181,7 @@ function OrderScreen({ order, updateFailed, refresh, accept }: OrderScreenProps)
             )}
           </section>
           {waiting && !timeIsUp && (
-            <PromptPayPanel order={order} remainingSeconds={remaining} onUpdate={accept} />
+            <PromptPayPanel order={order} remainingSeconds={paymentExpiresAt === null ? null : remaining} onUpdate={accept} />
           )}
         </div>
         <aside aria-label={summary.title} className={`${cardClass} mb-6 md:sticky md:top-6`}>
@@ -194,6 +202,9 @@ function OrderScreen({ order, updateFailed, refresh, accept }: OrderScreenProps)
                 {t.orderAgain}
               </Link>
             )}
+            <Link href={orderHref(locale, order.id)} prefetch={false} className={buttonClass("secondary", "md", "w-full")}>
+              {t.viewOrder}
+            </Link>
             <Link href={`/${locale}`} className={buttonClass("secondary", "md", "w-full")}>
               {chooseGame}
             </Link>

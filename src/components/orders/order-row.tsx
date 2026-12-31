@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { useI18n } from "@/i18n/client";
 import { fillTemplate, formatBaht, formatDateTime } from "@/i18n/format";
 import type { OrderSummary } from "@/lib/order";
+import { orderHref } from "@/lib/order-query";
 import { canCancel } from "@/lib/state-machine";
 import { useOrdersText } from "./orders-text";
 
@@ -20,10 +21,6 @@ export const CARD_GAP = 12;
 /** หัวตารางและทุกแถวใช้คอลัมน์ชุดเดียวกัน */
 export const tableGridClass =
   "grid grid-cols-[15rem_7rem_minmax(0,1fr)_7rem_9.5rem_11rem_10.5rem] items-center gap-x-3 px-4";
-
-export function orderHref(locale: string, id: string): string {
-  return `/${locale}/orders/${id}`;
-}
 
 interface OrderRowProps {
   /** undefined คือยังไม่ได้โหลด */

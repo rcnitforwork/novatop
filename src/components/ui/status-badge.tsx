@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import type { OrderStatus } from "@/lib/state-machine";
 
-const looks: Record<OrderStatus, { Icon: LucideIcon; className: string }> = {
+/** ใช้ร่วมกับ timeline เพื่อให้สีและ icon ตรงกัน */
+export const statusLooks: Record<OrderStatus, { Icon: LucideIcon; className: string }> = {
   PENDING_PAYMENT: { Icon: Clock, className: "bg-status-pending-bg text-status-pending-fg" },
   PAID: { Icon: CreditCard, className: "bg-status-paid-bg text-status-paid-fg" },
   PROCESSING: { Icon: RefreshCw, className: "bg-status-processing-bg text-status-processing-fg" },
@@ -25,7 +26,7 @@ const looks: Record<OrderStatus, { Icon: LucideIcon; className: string }> = {
 
 /** มีทั้ง icon และข้อความ จึงไม่ต้องพึ่งสีในการบอกสถานะ */
 export function StatusBadge({ status, label }: { status: OrderStatus; label: string }) {
-  const { Icon, className } = looks[status];
+  const { Icon, className } = statusLooks[status];
   return (
     <span
       className={clsx(

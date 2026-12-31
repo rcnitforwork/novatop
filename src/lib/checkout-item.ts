@@ -18,3 +18,8 @@ export function gamePackageHref(locale: string, gameSlug: string, packageId?: st
   const query = packageId === undefined ? "" : `?${new URLSearchParams({ package: packageId })}`;
   return `/${locale}/games/${gameSlug}${query}`;
 }
+
+/** เริ่มชำระเงินใหม่ด้วยราคาปัจจุบัน ได้ออเดอร์และ Idempotency-Key ใหม่เสมอ */
+export function checkoutHref(locale: string, gameSlug: string, packageId: string): string {
+  return `/${locale}/checkout?${new URLSearchParams({ game: gameSlug, package: packageId })}`;
+}
