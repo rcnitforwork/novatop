@@ -13,7 +13,7 @@
 **คะแนนถูกจำกัดไม่เกิน 60 ถ้า:** เอกสารอธิบายไม่ตรงกับสิ่งที่โค้ดทำจริง
 
 ## Tech Stack & ข้อกำหนดบังคับ
-- Node.js 26 (เครื่องพัฒนาใช้ 26.13.0)
+- Node.js 26 (เครื่องพัฒนาใช้ 26.13.0) กำหนด `engines.node` เป็น `26.x` ให้ตรงกันทั้งเครื่อง, CI และ Vercel
 - Next.js 16 (App Router) + TypeScript `strict: true` — อ่านเอกสารใน `node_modules/next/dist/docs/` ก่อนใช้ API ของ Next (ดู `AGENTS.md`)
 - **ห้ามใช้ `any` โดยไม่มีเหตุผลกำกับ** ถ้าจำเป็นต้องมีคอมเมนต์อธิบายที่บรรทัดนั้น
 - Zod v4 สำหรับ validate ข้อมูลที่ขอบระบบ (API, form, SSE) — ใช้ API ของ v4 ไม่ใช่ v3
@@ -197,6 +197,8 @@ Design tokens, theme, i18n, `pricing.ts`, `state-machine.ts`, Unit Test, `AI_USA
 - [MUST] GitHub Actions บน Pull Request: lint → typecheck → unit test → build → E2E
 - [SHOULD] axe ใน E2E, Coverage ของ `src/lib/` >= 80%, Component Test และ Storybook พร้อม deploy
 - [MUST] Live Demo ที่ Chaos Mode และ dev endpoint ใช้งานได้
+- ตัดออกแล้ว: Component Test, Storybook, PWA, Command Palette, `/api/vitals` (เหตุผลอยู่ใน `README.md`)
+- [MUST] ส่งลิงก์ Claude Design ที่เปิดได้โดยไม่ต้องขอสิทธิ์ (Design Tokens, Component Sheet, ทุกหน้าจอ Desktop/Mobile, Prototype ของ Checkout) และ repo ต้องเป็น Public หรือเชิญ reviewer
 - `README.md`: วิธีรัน, สิ่งที่ทำ/ไม่ได้ทำตามระดับ, คำตอบ SEO (หน้าไหน index และกันด้วยวิธีใด, rendering strategy ของแต่ละหน้า), ผล Lighthouse และ `next build`
 - `ARCHITECTURE.md`: แผนภาพโครงสร้าง, เส้นแบ่ง Server/Client Component, วิธี sync token, ADR อย่างน้อย 3 เรื่อง
 - `AI_USAGE.md`: งานที่ใช้ AI (ดีไซน์และโค้ด), prompt สำคัญ, จุดที่ AI ผิดแล้วแก้

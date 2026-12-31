@@ -21,7 +21,7 @@ import { ExportBar } from "./export-bar";
 import { LoginRequired } from "./login-required";
 import { OrderResults } from "./order-results";
 import { focusOrderRow } from "./order-row";
-import { OrderToolbar } from "./order-toolbar";
+import { OrderToolbar, type OrderFilterChange } from "./order-toolbar";
 import { OrdersHeading } from "./orders-heading";
 import { Notice } from "./notice";
 import { StatsSection } from "./stats-section";
@@ -75,10 +75,10 @@ export function OrderCenter() {
     if (hasRejectedSearch) writeUrl(parseOrderFilters(new URLSearchParams(window.location.search)), "replace");
   }, [hasRejectedSearch]);
 
-  const change = (update: Partial<OrderFilters>, mode: "push" | "replace" = "push") => {
+  const change = (update: OrderFilterChange, mode: "push" | "replace" = "push") => {
     // อ่านจาก URL ล่าสุด เพราะกดติดกันเร็วๆ หน้าจออาจยังไม่ render ค่าก่อนหน้า
     const current = parseOrderFilters(new URLSearchParams(window.location.search));
-    writeUrl({ ...current, ...update }, mode);
+    writeUrl({ ...current, ...(typeof update === "function" ? update(current) : update) }, mode);
   };
 
   const confirmCancel = async (id: string) => {
