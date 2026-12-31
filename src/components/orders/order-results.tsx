@@ -12,6 +12,7 @@ import { useI18n } from "@/i18n/client";
 import { fillTemplate, formatNumber } from "@/i18n/format";
 import { initialOrderListView, ORDER_PAGE_SIZE, orderAt, type OrderListStore } from "@/lib/order-list";
 import type { OrderSummary } from "@/lib/order";
+import { isSelected, selectionState, type OrderSelection } from "@/lib/order-selection";
 import { nextSort, type OrderSort, type OrderSortColumn } from "@/lib/order-query";
 import {
   CARD_GAP,
@@ -24,12 +25,15 @@ import {
 } from "./order-row";
 import { useStatusNews } from "./use-status-news";
 import { OrderListSkeleton } from "./order-skeleton";
+import { SelectAllCheckbox } from "./select-checkbox";
 import { useOrdersText } from "./orders-text";
 
 /** ต้องตรงกับ --breakpoint-table ใน globals.css */
 const TABLE_QUERY = "(min-width: 74rem)";
 /** เลื่อนผ่านเร็วๆ ไม่ต้องโหลดทุกหน้าที่ผ่าน */
 const SCROLL_SETTLE_MS = 120;
+/** แถบส่งออกที่ติดขอบบน */
+const TOP_BAR_SPACE = 60;
 /** เผื่อที่ให้แถบล่างจอ แถวสุดท้ายที่รับ focus จะได้ไม่ถูกบัง */
 const FOOTER_SPACE = 72;
 
@@ -47,10 +51,22 @@ interface OrderResultsProps {
   readonly sort: OrderSort;
   readonly onSort: (sort: OrderSort) => void;
   readonly onClearFilters: () => void;
+  readonly selection: OrderSelection;
+  readonly onSelect: (order: OrderSummary) => void;
+  readonly onSelectAll: () => void;
   readonly onCancel: (order: OrderSummary) => void;
 }
 
-export function OrderResults({ store, sort, onSort, onClearFilters, onCancel }: OrderResultsProps) {
+export function OrderResults({
+  store,
+  sort,
+  onSort,
+  onClearFilters,
+  selection,
+  onSelect,
+  onSelectAll,
+  onCancel,
+}: OrderResultsProps) {
   const { locale, t: common } = useI18n();
   const { orders: t } = useOrdersText();
   const view = useSyncExternalStore(store.subscribe, store.getView, () => initialOrderListView);
@@ -69,7 +85,7 @@ export function OrderResults({ store, sort, onSort, onClearFilters, onCancel }: 
     gap: isTable ? 0 : CARD_GAP,
     overscan: 6,
     scrollMargin,
-    scrollPaddingStart: isTable ? 48 : 8,
+    scrollPaddingStart: TOP_BAR_SPACE + (isTable ? 48 : 8),
     scrollPaddingEnd: FOOTER_SPACE,
     // แถวที่มี focus ต้องอยู่ใน DOM เสมอ ไม่อย่างนั้นเลื่อนจอแล้ว focus จะหลุด
     rangeExtractor: (range) => {
@@ -152,13 +168,18 @@ export function OrderResults({ store, sort, onSort, onClearFilters, onCancel }: 
 
   const nextStart = (Math.floor(first / ORDER_PAGE_SIZE) + 1) * ORDER_PAGE_SIZE;
   const nextCount = Math.min(ORDER_PAGE_SIZE, count - nextStart);
+  const cells = (index: number) => {
+    const order = orderAt(view, index);
+    return { order, selected: order !== undefined && isSelected(selection, order.id) };
+  };
   const Row = isTable ? OrderTableRow : OrderCard;
   const rows = (
     <div
       ref={listRef}
       role={isTable ? "rowgroup" : "list"}
       aria-label={isTable ? undefined : t.table}
-      className="relative"
+      // ไม่ให้แถบบนและล่างบังแถวที่รับ focus ด้วย Tab
+      className="relative **:scroll-mt-32 **:scroll-mb-20"
       style={{ height: virtualizer.getTotalSize() }}
       onFocus={(event) => {
         const row = event.target.closest("[data-index]")?.getAttribute("data-index");
@@ -169,9 +190,10 @@ export function OrderResults({ store, sort, onSort, onClearFilters, onCancel }: 
       {items.map(({ index, key, start }) => (
         <div key={key} data-index={index} role="presentation" className="contents">
           <Row
-            order={orderAt(view, index)}
+            {...cells(index)}
             index={index}
             count={count}
+            onSelect={onSelect}
             onCancel={onCancel}
             style={{ transform: `translateY(${start - scrollMargin}px)` }}
           />
@@ -181,7 +203,7 @@ export function OrderResults({ store, sort, onSort, onClearFilters, onCancel }: 
   );
 
   return (
-    <div className="mt-4" aria-busy={view.loading}>
+    <div className="mt-2" aria-busy={view.loading}>
       {announcement}
       <p role="status" className="sr-only">
         {statusNews}
@@ -219,12 +241,15 @@ export function OrderResults({ store, sort, onSort, onClearFilters, onCancel }: 
           aria-rowcount={count + 1}
           className="rounded-lg border border-default bg-surface"
         >
-          <div role="rowgroup" className="sticky top-0 z-10">
+          <div role="rowgroup" className="sticky top-0 z-10 [@media(min-height:30rem)]:top-15">
             <div
               role="row"
               aria-rowindex={1}
               className={clsx(tableGridClass, "h-12 rounded-t-[13px] bg-subtle text-small font-semibold text-secondary")}
             >
+              <div role="columnheader">
+                <SelectAllCheckbox state={selectionState(selection, count)} onToggle={onSelectAll} />
+              </div>
               {columns.map(({ id, className }) => (
                 <SortHeader key={id} column={id} sort={sort} onSort={onSort} className={className} />
               ))}

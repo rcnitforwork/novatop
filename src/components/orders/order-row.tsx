@@ -12,6 +12,7 @@ import type { OrderSummary } from "@/lib/order";
 import { orderHref } from "@/lib/order-query";
 import { canCancel } from "@/lib/state-machine";
 import { useOrdersText } from "./orders-text";
+import { OrderCheckbox } from "./select-checkbox";
 
 /** ความสูงคงที่ ตารางจึงคำนวณตำแหน่งของทุกแถวได้โดยไม่ต้องวัด ถ้าแก้ต้องตรงกับ class ด้านล่าง */
 export const TABLE_ROW_HEIGHT = 64;
@@ -20,7 +21,7 @@ export const CARD_GAP = 12;
 
 /** หัวตารางและทุกแถวใช้คอลัมน์ชุดเดียวกัน */
 export const tableGridClass =
-  "grid grid-cols-[15rem_7rem_minmax(0,1fr)_7rem_9.5rem_11rem_10.5rem] items-center gap-x-3 px-4";
+  "grid grid-cols-[1.25rem_14rem_7rem_minmax(0,1fr)_6.5rem_9rem_9rem_9.5rem] items-center gap-x-3 px-4";
 
 interface OrderRowProps {
   /** undefined คือยังไม่ได้โหลด */
@@ -29,6 +30,8 @@ interface OrderRowProps {
   readonly index: number;
   readonly count: number;
   readonly style: CSSProperties;
+  readonly selected: boolean;
+  readonly onSelect: (order: OrderSummary) => void;
   readonly onCancel: (order: OrderSummary) => void;
 }
 
@@ -86,7 +89,7 @@ function OrderIdCopy({ id }: { id: string }) {
   );
 }
 
-export function OrderTableRow({ order, index, style, onCancel }: OrderRowProps) {
+export function OrderTableRow({ order, index, style, selected, onSelect, onCancel }: OrderRowProps) {
   const { locale } = useI18n();
   const { orders: t, orderStatus } = useOrdersText();
   // แถวที่ 1 คือหัวตาราง
@@ -96,7 +99,7 @@ export function OrderTableRow({ order, index, style, onCancel }: OrderRowProps) 
   if (!order) {
     return (
       <div {...rowProps} className={clsx(rowClass, "flex items-center px-4")}>
-        <div role="cell" aria-colspan={7} className="w-full">
+        <div role="cell" aria-colspan={8} className="w-full">
           <span className="sr-only">{t.loadingRow}</span>
           <Skeleton className="h-3.5 w-full" />
         </div>
@@ -104,7 +107,10 @@ export function OrderTableRow({ order, index, style, onCancel }: OrderRowProps) 
     );
   }
   return (
-    <div {...rowProps} className={clsx(rowClass, tableGridClass)}>
+    <div {...rowProps} className={clsx(rowClass, tableGridClass, selected && "bg-brand-primary-subtle")}>
+      <div role="cell">
+        <OrderCheckbox id={order.id} checked={selected} onToggle={() => onSelect(order)} />
+      </div>
       <div role="cell" className="flex items-center gap-1 whitespace-nowrap">
         <span className="font-mono text-[0.8125rem]">{order.id}</span>
         <OrderIdCopy id={order.id} />
@@ -133,15 +139,15 @@ export function OrderTableRow({ order, index, style, onCancel }: OrderRowProps) 
   );
 }
 
-export function OrderCard({ order, index, count, style, onCancel }: OrderRowProps) {
+export function OrderCard({ order, index, count, style, selected, onSelect, onCancel }: OrderRowProps) {
   const { locale } = useI18n();
   const { orders: t, orderStatus } = useOrdersText();
   const itemProps = { role: "listitem", "aria-posinset": index + 1, "aria-setsize": count, style } as const;
-  const cardClass = "absolute inset-x-0 top-0 h-51 rounded-lg border border-default bg-surface p-4 text-small";
+  const cardClass = "absolute inset-x-0 top-0 h-51 rounded-lg border p-4 text-small";
 
   if (!order) {
     return (
-      <div {...itemProps} className={cardClass}>
+      <div {...itemProps} className={clsx(cardClass, "border-default bg-surface")}>
         <span className="sr-only">{t.loadingRow}</span>
         <Skeleton className="h-4 w-3/5" />
         <Skeleton className="mt-5 h-6 w-1/4" />
@@ -150,9 +156,18 @@ export function OrderCard({ order, index, count, style, onCancel }: OrderRowProp
     );
   }
   return (
-    <div {...itemProps} className={cardClass}>
-      <div className="-mt-2 flex items-center justify-between">
-        <span className="truncate font-mono font-medium">{order.id}</span>
+    <div
+      {...itemProps}
+      className={clsx(
+        cardClass,
+        selected
+          ? "border-brand-primary bg-brand-primary-subtle ring-1 ring-brand-primary ring-inset"
+          : "border-default bg-surface",
+      )}
+    >
+      <div className="-mt-2 flex items-center gap-4">
+        <OrderCheckbox id={order.id} checked={selected} onToggle={() => onSelect(order)} />
+        <span className="min-w-0 flex-1 truncate font-mono font-medium">{order.id}</span>
         <OrderIdCopy id={order.id} />
       </div>
       <div className="flex items-center justify-between gap-2">

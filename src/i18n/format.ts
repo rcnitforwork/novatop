@@ -17,7 +17,7 @@ const bahtFormats: Record<Locale, Intl.NumberFormat> = {
  * แปลงสตางค์เป็นข้อความทศนิยมด้วยเลขจำนวนเต็มล้วน ไม่หารเป็น float
  * และ -0 จะได้ "0.00" ไม่ใช่ "-0.00"
  */
-function satangToDecimal(satang: number): `${number}` {
+export function satangToDecimal(satang: number): `${number}` {
   if (!Number.isSafeInteger(satang)) {
     throw new RangeError(`satang must be a safe integer, received ${satang}`);
   }

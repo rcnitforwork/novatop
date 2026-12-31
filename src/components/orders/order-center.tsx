@@ -7,9 +7,17 @@ import { useI18n } from "@/i18n/client";
 import { orderListSchema } from "@/lib/api-schemas";
 import { cancelOrder } from "@/lib/cancel-order";
 import { createOrderList, initialOrderListView, ORDER_PAGE_SIZE, orderById, type OrderListStore } from "@/lib/order-list";
-import { emptyOrderFilters, parseOrderFilters, toOrderParams, type OrderFilters } from "@/lib/order-query";
+import {
+  defaultOrderSort,
+  emptyOrderFilters,
+  parseOrderFilters,
+  toOrderParams,
+  type OrderFilters,
+} from "@/lib/order-query";
+import { emptySelection, toggleAll, toggleOrder, type OrderSelection } from "@/lib/order-selection";
 import { getJson } from "@/lib/request-error";
 import { CancelDialog } from "./cancel-dialog";
+import { ExportBar } from "./export-bar";
 import { LoginRequired } from "./login-required";
 import { OrderResults } from "./order-results";
 import { focusOrderRow } from "./order-row";
@@ -44,10 +52,15 @@ export function OrderCenter() {
   const { locale } = useI18n();
   const searchParams = useSearchParams();
   const filters = parseOrderFilters(new URLSearchParams(searchParams));
+  // เปลี่ยนการเรียงแล้วยังเลือกไว้เหมือนเดิม แต่เปลี่ยนตัวกรองแล้วเริ่มใหม่ เพราะ "ทั้งหมด" หมายถึงคนละชุดแล้ว
+  const scope = toOrderParams({ ...filters, sort: defaultOrderSort }).toString();
   const query = toOrderParams(filters).toString();
   const store = useMemo(() => createStore(query), [query]);
   const view = useSyncExternalStore(store.subscribe, store.getView, () => initialOrderListView);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{ scope: string; selection: OrderSelection } | null>(null);
+  const selection = selected?.scope === scope ? selected.selection : emptySelection;
+  const select = (next: OrderSelection) => setSelected({ scope, selection: next });
   const { notice, showResult, dismiss } = useCancelNotice();
   const connection = useOrderStream({
     enabled: !view.loginRequired,
@@ -89,12 +102,24 @@ export function OrderCenter() {
     <>
       <OrdersHeading connection={connection} />
       <OrderToolbar filters={filters} onChange={change} />
+      <ExportBar
+        key={scope}
+        selection={selection}
+        total={view.total}
+        query={query}
+        latest={(id) => orderById(view, id)}
+        onToggleAll={() => select(toggleAll(selection, view.total ?? 0))}
+        onClear={() => select(emptySelection)}
+      />
       <OrderResults
         key={`${locale}?${query}`}
         store={store}
         sort={filters.sort}
         onSort={(sort) => change({ sort })}
         onClearFilters={() => change({ ...emptyOrderFilters, sort: filters.sort })}
+        selection={selection}
+        onSelect={(order) => select(toggleOrder(selection, order))}
+        onSelectAll={() => select(toggleAll(selection, view.total ?? 0))}
         onCancel={({ id }) => setCancelId(id)}
       />
       <CancelDialog

@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function OrderListSkeleton({ label }: { label: string }) {
   return (
-    <div aria-busy="true" className="mt-4">
+    <div aria-busy="true" className="mt-2">
       <p role="status" className="sr-only">
         {label}
       </p>
@@ -35,6 +35,7 @@ export function OrderCenterSkeleton({ title, label }: { title: string; label: st
         <Skeleton className="h-12 rounded-md! md:flex-1" />
         <Skeleton className="h-12 rounded-md! md:w-116" />
       </div>
+      <div className="mt-3 h-15" />
       <OrderListSkeleton label={label} />
     </>
   );
