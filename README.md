@@ -7,7 +7,7 @@
 
 | ลิงก์ | URL |
 |---|---|
-| Live Demo | _ยังไม่ได้เติม_ |
+| Live Demo | https://novatop-wine.vercel.app |
 | Claude Design (Design Tokens, Component Sheet, ทุกหน้าจอ) | _ยังไม่ได้เติม_ |
 | Prototype ของ Checkout | _ยังไม่ได้เติม_ |
 
@@ -60,7 +60,7 @@ npm run dev                  # http://localhost:3000
 |---|---|---|
 | MUST | สองภาษา, ธีม Light / Dark / System | เสร็จ |
 | MUST | กฎราคาและ state machine พร้อม unit test | เสร็จ |
-| MUST | Mock API, SSE และ dev endpoint | เสร็จ SSE ผ่านบน Vercel Preview แล้ว |
+| MUST | Mock API, SSE และ dev endpoint | เสร็จ ทดสอบบน Production แล้ว |
 | MUST | Catalog: ค้นหา กรอง เรียง ทุกค่าอยู่ใน URL | เสร็จ |
 | MUST | Game Detail และ sanitize HTML | เสร็จ |
 | MUST | Metadata, `sitemap.xml`, `robots.txt` | เสร็จ |
@@ -82,7 +82,7 @@ npm run dev                  # http://localhost:3000
 | MUST | GitHub Actions บน Pull Request | เสร็จ |
 | SHOULD | axe ใน E2E ไม่พบปัญหา serious / critical | เสร็จ ตรวจหน้าหลักและทุกขั้นของ Checkout ทั้งสองธีม |
 | SHOULD | Coverage ของ `src/lib/` ≥ 80% | เสร็จ (บรรทัด 98%, branch 93%) |
-| MUST | Live Demo | รอ deploy Production |
+| MUST | Live Demo ที่ Chaos Mode และ dev endpoint ใช้งานได้ | เสร็จ |
 | SHOULD | Component Test และ Storybook | ไม่ได้ทำ |
 | BONUS | Offline (PWA), Command Palette, `POST /api/vitals` | ไม่ได้ทำ |
 
@@ -95,7 +95,7 @@ npm run dev                  # http://localhost:3000
 
 ### ยังไม่ได้ตรวจ
 
-- รอตรวจบน Production: `bump-prices` กับ Redis จริง, เปิดไฟล์ CSV ใน Excel และพิมพ์ใบเสร็จลงกระดาษ
+- เปิดไฟล์ CSV ใน Excel จริง และพิมพ์ใบเสร็จลงกระดาษจริง
 - Safari, มือถือเครื่องจริง และ Screen Reader จริง (รัน Checkout บน Firefox และ WebKit ของ Playwright ผ่านแล้ว แต่ WebKit ไม่ใช่ Safari ตัวจริง)
 
 ## SEO
@@ -127,9 +127,39 @@ npm run dev                  # http://localhost:3000
 
 ## ผลวัด
 
+### ทดสอบบน Production
+
+ทดสอบอัตโนมัติกับ Live Demo ที่ใช้ Upstash Redis เมื่อ 1 ม.ค. 2027 แล้วปิด Chaos Mode และ `reset` กลับเป็นข้อมูลตั้งต้น
+
+| ตรวจอะไร | ผล |
+|---|---|
+| ส่งคำสั่งซื้อ 10 ครั้งพร้อมกันด้วย `Idempotency-Key` เดียว (3 บัญชี) | ได้ 1 ออเดอร์ทุกบัญชี |
+| ใช้คูปอง `ONEUSE` 5 ครั้งพร้อมกันด้วย key ต่างกัน | สำเร็จ 1 ครั้ง ที่เหลือ `COUPON_ALREADY_USED` |
+| ชำระครบ 3 วิธี | สำเร็จ ยอดตรงกับ test vector |
+| `bump-prices` ระหว่างชำระเงิน | แสดง Modal เทียบราคา และสร้างออเดอร์หลังยืนยันเท่านั้น |
+| SSE | server ตัดที่ 60.3 วินาที ต่อใหม่ด้วย `Last-Event-ID` แล้วได้ event ที่พลาดไป |
+| Chaos Mode 400 request | `500` 15.8%, `429` 6.3% พร้อม `Retry-After` และชำระเงินผ่านเบราว์เซอร์ได้ 1 ออเดอร์ |
+| Cookie | มี `Secure`, `HttpOnly`, `SameSite=Lax` |
+| canonical, hreflang, sitemap, robots, Open Graph | ใช้โดเมน Production ทั้งหมด |
+| E2E และ axe บน Chromium | ผ่าน 21/21 (หนึ่งข้อผ่านหลังแก้จังหวะรอของเทสต์) |
+
 ### Lighthouse
 
-วัดหลังเฟส 5 บนเครื่องพัฒนาด้วย `next start` และ state ใน memory (Lighthouse 13.9.1 แบบ Mobile หน้าละ 3 รอบ) **ยังไม่ใช่ผลจาก Production**
+**Production** (Lighthouse 13.9.1 แบบ Mobile หน้าละ 3 รอบ จากเครื่องในไทย)
+
+| หน้า | รอบ | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/th` | 1 | 99 | 100 | 100 | 100 | 1.83 s | 0 | 33 ms |
+| | 2 | 99 | 100 | 100 | 100 | 1.83 s | 0 | 13 ms |
+| | 3 | 99 | 100 | 100 | 100 | 1.83 s | 0 | 1 ms |
+| `/th/games/starfall-legends` | 1 | 100 | 100 | 100 | 100 | 1.41 s | 0 | 62 ms |
+| | 2 | 100 | 100 | 100 | 100 | 1.41 s | 0 | 61 ms |
+| | 3 | 100 | 100 | 100 | 100 | 1.41 s | 0 | 9 ms |
+
+**ในเครื่อง**
+
+
+วัดก่อน deploy ด้วย `next start` และ state ใน memory
 
 | หน้า | รอบ | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
