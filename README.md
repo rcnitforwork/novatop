@@ -3,13 +3,13 @@
 เว็บพอร์ทัลเติมเกม: เลือกเกม → ชำระเงิน → ติดตามออเดอร์แบบ realtime
 สร้างด้วย Next.js 16 (App Router), TypeScript และ Tailwind CSS v4
 
-<!-- TODO(ผู้พัฒนา): ใส่ลิงก์จริงก่อนส่งงาน ลิงก์ Claude Design ต้องเปิดได้โดยไม่ต้องขอสิทธิ์ -->
-
 | ลิงก์ | URL |
 |---|---|
 | Live Demo | https://novatop-wine.vercel.app |
-| Claude Design (Design Tokens, Component Sheet, ทุกหน้าจอ) | _ยังไม่ได้เติม_ |
-| Prototype ของ Checkout | _ยังไม่ได้เติม_ |
+| Claude Design (Design Tokens, Component Sheet, ทุกหน้าจอ) | [NovaTop design system foundation](https://claude.ai/artifact/1Qrbz3eBcsGQbfRhw8K9iL#play-694ae70eac50) (7 หน้า) |
+| Prototype ของ Checkout | [ลิงก์เดียวกัน](https://claude.ai/artifact/1Qrbz3eBcsGQbfRhw8K9iL#play-694ae70eac50) เปิดหน้า "04 — Login & Checkout" แล้วกดปุ่ม Play (▷) |
+
+ลิงก์งานออกแบบเปิดได้โดยไม่ต้องขอสิทธิ์
 
 ## วิธีรัน
 

@@ -23,15 +23,142 @@
 
 **Prompt สำคัญที่ใช้ใน Claude Design**
 
-<!-- TODO(ผู้พัฒนา): ใส่ prompt จริง และสิ่งที่สั่งแก้ระหว่างออกแบบ ก่อนส่งงาน -->
+ไฟล์งาน "NovaTop design system foundation" มี 7 หน้า ผู้พัฒนาสั่ง Claude Design ด้วย prompt 5 ชุดตามลำดับ ข้อความด้านล่างเป็นต้นฉบับ
 
-_ยังไม่ได้เติม_
+**สิ่งที่สั่งแก้ระหว่างออกแบบ** (อยู่ใน prompt ที่ 2, 4 และ 5)
+
+- ป้ายสถานะ `COMPLETED` และ `FAILED` ให้เป็น "สำเร็จ" และ "ล้มเหลว", รูปแบบ Order ID, สกุลเงินจาก $ เป็น ฿ และเพิ่ม mapping ของฟอนต์กับ radius ใน `@theme`
+- หน้า `03B — System States` และ Catalog บนมือถือที่ขาดไปจากขั้นที่ 3 ต้องสั่งซ้ำสองครั้ง
+
+<details>
+<summary>Prompt 1: Design Tokens</summary>
+
+```text
+Create a complete Design System Foundation page for "NovaTop" — a modern, trustworthy game top-up web application (Catalog → Checkout → Live Order Center) supporting Thai (TH) and English (EN).
+
+Build an organized "01 — Design Tokens" canvas containing:
+1. Color Tokens (Semantic naming — MUST use the exact same CSS variable names for both Light Mode and Dark Mode side-by-side):
+   - Surfaces: --bg-canvas, --bg-surface, --bg-surface-elevated, --bg-subtle
+   - Text: --text-primary, --text-secondary, --text-muted, --text-inverse
+   - Borders: --border-default, --border-strong, --border-focus
+   - Brand: --brand-primary, --brand-primary-hover, --brand-primary-subtle
+   - Semantic Status (ensure ALL text/icon-on-background combinations strictly pass WCAG 2.2 AA contrast >= 4.5:1 in BOTH Light and Dark themes):
+     --status-pending-bg/fg, --status-paid-bg/fg, --status-processing-bg/fg, --status-completed-bg/fg, --status-failed-bg/fg, --status-expired-bg/fg, --status-cancelled-bg/fg, --status-refunded-bg/fg
+   - Focus Ring: --ring-focus (high visibility 2px ring with 2px offset)
+2. Typography Scale (Bilingual TH + EN):
+   - Primary font: "IBM Plex Sans Thai" (with Inter/system fallback) for Thai & English, Monospace: "JetBrains Mono" for Order IDs, prices, and codes.
+   - CRITICAL Thai typography rules: letter-spacing MUST be 0 (never add letter-spacing to Thai text), and line-height must be >= 1.5 for body / >= 1.35 for headings so Thai upper/lower vowels and tone marks (เช่น ไม้โท สระอี สระอุ ในคำว่า "ผู้ซื้อ", "ปุ่มยืนยัน", "กำลังเติม") are never clipped.
+   - Show sample specimens in both Thai and English for Display, H1, H2, H3, Body, Small, Caption, and Tabular Numerals (font-variant-numeric: tabular-nums) for prices.
+3. Spacing Scale (--space-1 to --space-12: 4px, 8px, 12px, 16px, 20px, 24px, 32px, 40px, 48px) and Border Radius Scale (--radius-sm: 6px, --radius-md: 10px, --radius-lg: 14px, --radius-xl: 20px, --radius-full: 9999px).
+4. Include a clean copyable CSS Variables reference block on the sheet so these exact tokens can be synced 1:1 into Next.js CSS/Tailwind.
+```
+
+</details>
+
+<details>
+<summary>Prompt 2: แก้ Design Tokens และสร้าง Component Sheet</summary>
+
+```text
+Before proceeding, please make 3 small fixes to "01 - Design Tokens" to match the specification:
+1. Update the Thai labels for COMPLETED to "สำเร็จ" (not "เติมสำเร็จ") and FAILED to "ล้มเหลว" (not "เติมไม่สำเร็จ").
+2. Update the Order ID example to the exact format ORD-2587965432159-458 (instead of NT-20261228-0417).
+3. Update the Tabular Numerals currency examples to Thai Baht (฿) instead of USD ($), and add --font-sans, --font-mono, and --radius-* mappings into the Tailwind v4 @theme inline block.
+
+After updating those, proceed to Step 2 and create the "02 — Component Sheet" artboard using these exact tokens in both Light and Dark themes (all 6 states: default, hover, focus, disabled, loading, error where applicable) for:
+Button, Input, Select/Multi-select, Status Badge (all 8 statuses with distinct icons + exact Thai labels), Stepper (3 steps), Modal (Cancel Confirm + 409 PRICE_CHANGED), Toast, and Order Table Row (with masked Player ID 12****89, copyable ORD-2587965432159-458, and Thai timestamp 06/11/2026 15:42 น.).
+```
+
+</details>
+
+<details>
+<summary>Prompt 3: Header, Catalog, Game Detail และ System States</summary>
+
+```text
+Great, "02 — Component Sheet" is approved. Now proceed to Step 3: create the Public Screens using the exact NovaTop Design System tokens and components, in BOTH Desktop (1440px) and Mobile (390px) viewports (use Light mode as primary, plus include at least one Dark mode preview of Catalog or Game Detail so both themes are visible in context).
+
+1. Shared Global Header:
+   - NovaTop logo, nav links ("หน้าแรก / Catalog" and "ออเดอร์ของฉัน"), Language switcher (TH / EN), Theme switcher (Light / Dark / System), and Login / User profile menu.
+
+2. Catalog Page (/[locale]) — Desktop (1440) & Mobile (390):
+   - Search bar with clear button, Filter controls for Platform (Mobile, PC, Console) and Category (RPG, MOBA, FPS, Sandbox), Sort dropdown ("ยอดนิยม", "ราคา", "ชื่อ").
+   - Active filter chips reflecting URL state + "ล้างตัวกรอง" button.
+   - Responsive Game Card Grid featuring popular games including "Starfall Legends", "Pixel Kingdom", AND at least one game with a very long Thai title such as "ตำนานนักรบผู้พิชิตดินแดนแห่งแสงดาวและห้วงมิติอันไร้ที่สิ้นสุด ภาคปฐมบท" truncated neatly to 2 lines with ellipsis without breaking card height or clipping Thai upper/lower vowels (use --thai-clip-pad / line-height >= 1.5).
+   - Keyboard-accessible Load More / Cursor Pagination footer.
+
+3. Game Detail Page (/[locale]/games/starfall-legends) — Desktop (1440) & Mobile (390):
+   - Breadcrumb: หน้าแรก > RPG > Starfall Legends.
+   - Game banner, title, platform/category badges, and clean sanitized HTML description block (bold text, bullet list, safe link).
+   - Package Selection Grid for "Starfall Legends" using exact prices in Thai Baht (฿): ฿84.60, ฿99.99, ฿100.00, ฿150.00, ฿199.99, ฿200.00, ฿349.00, ฿999.00 (selected state), and ฿2,990.00 (DISABLED / Out of Stock state clearly labeled "สินค้าหมดชั่วคราว" and non-clickable).
+   - Summary bar / CTA button "ดำเนินการเติมเกม" showing the selected package price (฿999.00).
+
+4. System States Showcase ("03B — System States", Desktop & Mobile):
+   - Loading State: Skeleton cards and package placeholders matching exact layout (preventing layout shift).
+   - Empty State: 0 search/filter results with clear icon/message and "ล้างตัวกรองทั้งหมด" action.
+   - Error State: Server 500 / Rate Limit 429 error card with friendly Thai copy and "ลองอีกครั้ง" button (never a blank screen).
+   - Offline State: Offline banner + fallback state indicating no internet connection.
+```
+
+</details>
+
+<details>
+<summary>Prompt 4: System States ที่ขาด, Login, Checkout และหน้าออเดอร์</summary>
+
+```text
+Great job on the Step 3 screens! To finish the entire design package cleanly and quickly, please generate the remaining screens using the exact NovaTop tokens and components:
+
+1. Missing from Step 3 — "03B — System States" (Desktop 1440 & Mobile 390, Light mode):
+   - Loading Skeleton (Catalog grid + Game Detail packages matching layout shift-free)
+   - Empty State (0 results + "ล้างตัวกรองทั้งหมด" button)
+   - Error State (500 / 429 card with friendly Thai copy + "ลองอีกครั้ง" button)
+   - Offline State (top banner + fallback message)
+   - Also include a quick Mobile 390 view of the main Catalog grid (not just the filter sheet).
+
+2. Step 4 — Login (OTP) & Checkout 3-Step Flow (Desktop 1440 & Mobile 390, Light primary):
+   - Login Page (/[locale]/login): email or phone input, "ส่งรหัส OTP" button, 6-digit OTP input state (hint for test code 123456), validation error & resend countdown.
+   - Checkout Page (/[locale]/checkout) with 3-step Stepper ("1. ยืนยัน Player ID", "2. วิธีชำระเงิน & คูปอง", "3. ยืนยัน & ชำระเงิน"):
+     * Step 1: Player ID input, verify loading/success state (showing found nickname), invalid error state, race-condition safe messaging.
+     * Step 2: Payment method selector (PromptPay, บัตรเครดิต / เดบิต, NovaTop Wallet), coupon input ("SAVE10" applied showing -฿50.00 cap), live price breakdown matching exact math: ฿999.00 - ฿50.00 = ฿949.00, card fee (2.5%) ฿23.73, Net ฿972.73 (incl. VAT ฿63.64).
+     * Step 3: Order review summary, "ยืนยัน & ชำระเงิน" button (loading/idempotency locked state), PromptPay QR view with 15:00 countdown timer, plus the 409 PRICE_CHANGED modal trigger state.
+
+3. Step 5 — Order Center & Order Detail (Desktop 1440 & Mobile 390, Light primary + Dark preview of Order Center if space allows):
+   - Order Center (/[locale]/orders): Search bar, Status multi-select filter (all 8 statuses), date range, CSV Export button for selected rows, live SSE connection indicator ("เชื่อมต่อสด" / "กำลังเชื่อมต่อใหม่"), table showing ORD-2587965432159-458 with copy button, masked Player ID (12****89), package, ฿ price, status badge, Thai timestamp (06/11/2026 15:42 น.), actions ("ดูรายละเอียด" / "ยกเลิก" only on cancellable rows), Cancel confirm modal, and pagination/row count for 10,000 orders. On Mobile 390, convert rows into clean stacked Order Cards.
+   - Order Detail (/[locale]/orders/ORD-2587965432159-458): Full status header + timeline (audit log of state transitions with timestamps), masked Player ID, payment breakdown (matching checkout), copyable Order ID & top-up code (7KQ4-M2XD-91TB), retry/cancel actions where valid.
+```
+
+</details>
+
+<details>
+<summary>Prompt 5: System States, Order Center และ Order Detail</summary>
+
+```text
+Step 4 is approved! Let's finish the remaining screens in one final pass using the exact NovaTop tokens and components (Light primary + Dark preview on Order Center):
+
+1. "03B — System States" (Desktop 1440 & Mobile 390):
+   - Loading Skeleton (Catalog grid & Game Detail packages matching exact layout to prevent CLS)
+   - Empty State (0 search/filter results + "ล้างตัวกรองทั้งหมด" button)
+   - Error State (500 / 429 card with friendly Thai copy + "ลองอีกครั้ง" button)
+   - Offline State (top offline banner + fallback notice)
+   - Quick Mobile 390 view of the main Catalog card grid (2 columns or clean stack).
+
+2. "05 — Order Center" (/[locale]/orders) — Desktop 1440 (Light & Dark) & Mobile 390:
+   - Search bar, Status multi-select filter (all 8 statuses), date range filter, CSV Export button for selected rows, and live SSE status pill ("เชื่อมต่อสด" / "กำลังเชื่อมต่อใหม่").
+   - Table (Desktop) showing ORD-2587965432159-458 with checkbox + copy button, masked Player ID (12****89), package, ฿ price, status badge, Thai timestamp (06/11/2026 15:42 น.), and actions ("ดูรายละเอียด" / "ยกเลิก" enabled only for cancellable statuses). Show pagination/summary for 10,000 orders.
+   - Mobile 390: clean stacked Order Cards with the same key info and actions.
+
+3. "05B — Order Detail" (/[locale]/orders/ORD-2587965432159-458) — Desktop 1440 & Mobile 390:
+   - Status header badge + vertical transition Timeline / audit log with Thai timestamps.
+   - Masked Player ID (12****89), copyable Order ID & top-up code (7KQ4-M2XD-91TB), payment breakdown matching checkout (฿999.00 - ฿50.00 = ฿949.00, card fee ฿23.73, Net ฿972.73, VAT ฿63.64).
+   - Valid action buttons (e.g., "ยกเลิกคำสั่งซื้อ" / "ดาวน์โหลดใบเสร็จ" / "ลองชำระอีกครั้ง").
+```
+
+</details>
 
 **ลิงก์งานออกแบบ และ Prototype ของ Checkout**
 
-<!-- TODO(ผู้พัฒนา): ใส่ลิงก์ที่เปิดได้โดยไม่ต้องขอสิทธิ์ -->
+- งานออกแบบทั้งหมด: [NovaTop design system foundation](https://claude.ai/artifact/1Qrbz3eBcsGQbfRhw8K9iL#play-694ae70eac50)
+- Prototype: ใช้ลิงก์เดียวกัน เปิดหน้า "04 — Login & Checkout" แล้วกดปุ่ม Play (▷)
 
-_ยังไม่ได้เติม_
+ผู้พัฒนาทดสอบแล้วว่าเปิดในหน้าต่าง Incognito ได้โดยไม่ต้องขอสิทธิ์ และใน Prototype กดเปลี่ยนหน้าได้ทุกหน้า รวมทุกขั้นของ Checkout
 
 ## เฟส 1 — Core Foundation
 
