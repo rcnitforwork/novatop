@@ -69,3 +69,33 @@ export async function choosePayment(page: Page, { method = "CARD", coupon }: Che
 
 export const summary = (page: Page): Locator =>
   page.getByRole("complementary", { name: th.checkout.summary.title });
+
+/** สร้างออเดอร์ PromptPay ผ่าน API ซึ่งจะรอชำระอยู่จนกว่าจะมีคำสั่งเปลี่ยนสถานะ */
+export async function createPendingOrder(page: Page): Promise<string> {
+  const item = {
+    gameSlug: STARFALL.slug,
+    packageId: STARFALL.packageId,
+    paymentMethod: "PROMPTPAY",
+    couponCode: null,
+  };
+  const quoted = await page.request.post("/api/quote", { data: item });
+  expect(quoted.ok()).toBe(true);
+  const { quoteId } = (await quoted.json()) as { quoteId: string };
+  const created = await page.request.post("/api/orders", {
+    data: { ...item, quoteId, playerId: PLAYER_ID },
+    headers: { "Idempotency-Key": randomUUID() },
+  });
+  expect(created.status()).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  return id;
+}
+
+export async function orderStatus(page: Page, id: string): Promise<string> {
+  const response = await page.request.get(`/api/orders/${id}`);
+  expect(response.ok()).toBe(true);
+  const { status } = (await response.json()) as { status: string };
+  return status;
+}
+
+export const setStatus = (page: Page, id: string, status: keyof typeof th.orderStatus) =>
+  devPost(page, "set-status", { id, status });
