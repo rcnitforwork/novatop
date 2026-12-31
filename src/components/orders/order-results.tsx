@@ -263,7 +263,8 @@ export function OrderResults({
       )}
       <div
         className={clsx(
-          "flex min-h-15 items-center justify-between gap-3 py-2 text-small",
+          // ปุ่มอยู่กลางแถบ จึงไม่ทับปุ่มคัดลอกและลิงก์ของแถวที่อยู่ข้างหลัง
+          "flex min-h-15 items-center gap-3 py-2 text-small md:grid md:grid-cols-[1fr_auto_1fr]",
           nextCount > 0 &&
             "sticky bottom-0 z-10 -mx-4 mt-3 border-t border-default bg-surface px-4 md:mx-0 md:rounded-t-lg md:border-x",
         )}
@@ -282,7 +283,7 @@ export function OrderResults({
               pendingFocus.current = nextStart;
               virtualizer.scrollToIndex(nextStart, { align: "start" });
             }}
-            className={buttonClass("secondary", "sm", "px-4!")}
+            className={buttonClass("secondary", "sm", "mr-15 ml-auto shrink-0 px-2! md:mx-0 md:px-4!")}
           >
             {fillTemplate(t.loadNext, { count: formatNumber(nextCount, locale) })}
           </button>
