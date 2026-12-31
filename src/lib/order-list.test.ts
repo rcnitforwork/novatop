@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { OrderList, OrderSummary } from "./order";
-import { createOrderList, orderAt, type StatusChange } from "./order-list";
+import type { CancelResult } from "./cancel-order";
+import type { OrderDetail, OrderList, OrderSummary } from "./order";
+import { createOrderList, orderAt } from "./order-list";
 import { RequestError } from "./request-error";
 import type { OrderEvent, OrderStatus, OrderWarning } from "./state-machine";
 
@@ -39,22 +40,28 @@ interface PendingLoad {
 
 function setup() {
   const loads: PendingLoad[] = [];
-  const changes: StatusChange[] = [];
+  const changes: OrderSummary[] = [];
   const warnings: OrderWarning[] = [];
+  const finishCancel: { current: (result: CancelResult) => void } = { current: () => {} };
   const store = createOrderList({
     load: (page, signal) =>
       new Promise((resolve, reject) => {
         loads.push({ page, signal, resolve, reject });
       }),
-    onStatusChange: (items) => changes.push(...items),
+    cancel: () =>
+      new Promise((resolve) => {
+        finishCancel.current = resolve;
+      }),
     onWarning: (warning) => warnings.push(warning),
   });
+  store.subscribeToChanges((items) => changes.push(...items));
   const settle = () => vi.advanceTimersByTimeAsync(0);
   return {
     store,
     loads,
     changes,
     warnings,
+    finishCancel,
     settle,
     first: () => orderAt(store.getView(), 0),
     async start(...items: OrderSummary[]) {
@@ -101,7 +108,7 @@ it("event ซ้ำไม่แจ้งซ้ำ และ event เก่า�
   store.receive(event("A", "PROCESSING", 3));
   store.receive(event("A", "PAID", 2));
   expect(first()).toMatchObject({ status: "PROCESSING", seq: 3 });
-  expect(changes.map(({ event: item }) => item.status)).toEqual(["PAID", "PROCESSING"]);
+  expect(changes.map(({ status }) => status)).toEqual(["PAID", "PROCESSING"]);
 });
 
 it("event สลับลำดับถูกเรียงกลับ โดยไม่ต้องโหลดใหม่", async () => {
@@ -176,6 +183,16 @@ it("refresh ระหว่างที่ยังโหลดอยู่ แ�
   expect(loads).toHaveLength(2);
 });
 
+it("โหลดใหม่ได้สถานะล่าสุดก่อน event ก็ยังแจ้ง และแจ้งครั้งเดียว", async () => {
+  const { store, loads, changes, start, settle } = setup();
+  await start(summary("A"));
+  store.refresh();
+  loads[1].resolve(list(1, [summary("A", "PAID", 2)]));
+  await settle();
+  store.receive(event("A", "PAID", 2));
+  expect(changes.map(({ status }) => status)).toEqual(["PAID"]);
+});
+
 it("นับออเดอร์ใหม่จนกว่าจะโหลดใหม่", async () => {
   const { store, start } = setup();
   await start(summary("A"));
@@ -210,4 +227,52 @@ it("session หมดอายุแล้วหยุดโหลด", async ()
   expect(loads[1].signal.aborted).toBe(true);
   store.ensure(300, 310);
   expect(loads).toHaveLength(2);
+});
+
+/** store ใช้เฉพาะช่องของ OrderSummary */
+const detail = (status: OrderStatus, seq: number) => summary("A", status, seq) as OrderDetail;
+
+it("ยกเลิกแสดงผลทันที และไม่แจ้งซ้ำเมื่อ SSE มาก่อนคำตอบ", async () => {
+  const { store, changes, finishCancel, start, first } = setup();
+  await start(summary("A"));
+  const cancelling = store.cancel("A");
+  expect(first()?.status).toBe("CANCELLED");
+  expect(await store.cancel("A")).toBeNull();
+  store.receive(event("A", "CANCELLED", 2));
+  finishCancel.current({ type: "cancelled", order: detail("CANCELLED", 2) });
+  await cancelling;
+  expect(first()).toMatchObject({ status: "CANCELLED", seq: 2 });
+  expect(changes).toEqual([]);
+});
+
+it("server ปฏิเสธการยกเลิก ย้อนกลับเป็นสถานะจริง", async () => {
+  const { store, finishCancel, start, first } = setup();
+  await start(summary("A"));
+  const cancelling = store.cancel("A");
+  finishCancel.current({ type: "changed", order: detail("PAID", 2) });
+  await cancelling;
+  expect(first()).toMatchObject({ status: "PAID", seq: 2 });
+});
+
+it("ยกเลิกไม่สำเร็จและไม่รู้สถานะจริง ย้อนกลับเป็นรอชำระเงิน", async () => {
+  const { store, finishCancel, start, first } = setup();
+  await start(summary("A"));
+  const cancelling = store.cancel("A");
+  finishCancel.current({ type: "failed", error: new RequestError("network"), order: null });
+  await cancelling;
+  expect(first()).toMatchObject({ status: "PENDING_PAYMENT", seq: 1 });
+});
+
+it("SSE บอกว่าจ่ายแล้วระหว่างรอผลยกเลิก แสดงสถานะจริงทันที", async () => {
+  const { store, start, first } = setup();
+  await start(summary("A"));
+  void store.cancel("A");
+  store.receive(event("A", "PAID", 2));
+  expect(first()?.status).toBe("PAID");
+});
+
+it("ออเดอร์ที่ไม่ได้รอชำระยกเลิกไม่ได้", async () => {
+  const { store, start } = setup();
+  await start(summary("A", "PAID", 2));
+  expect(await store.cancel("A")).toBeNull();
 });

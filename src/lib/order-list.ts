@@ -1,7 +1,8 @@
+import type { CancelResult } from "./cancel-order";
 import type { OrderList, OrderSummary } from "./order";
 import { applyEvents, mergeSummary, type LiveOrder } from "./order-sync";
 import { RequestError } from "./request-error";
-import type { OrderEvent, OrderWarning } from "./state-machine";
+import { canCancel, type OrderEvent, type OrderWarning } from "./state-machine";
 
 /**
  * ข้อมูลของตาราง Order Center สำหรับตัวกรองชุดหนึ่ง โหลดทีละหน้าเฉพาะช่วงที่กำลังดู
@@ -26,28 +27,31 @@ export interface OrderListView {
   readonly loginRequired: boolean;
   /** จำนวนออเดอร์ที่ถูกสร้างหลังจากโหลดรายการ */
   readonly newOrders: number;
-}
-
-export interface StatusChange {
-  readonly order: OrderSummary;
-  readonly event: OrderEvent;
+  /** กำลังรอผลการยกเลิก แสดงเป็นยกเลิกแล้วไปก่อน */
+  readonly cancelling: ReadonlySet<string>;
 }
 
 interface OrderListOptions {
   readonly load: (page: number, signal: AbortSignal) => Promise<OrderList>;
+  readonly cancel: (orderId: string) => Promise<CancelResult>;
   readonly onWarning: (warning: OrderWarning) => void;
-  /** เฉพาะการเปลี่ยนที่มีผลจริง event ซ้ำจึงไม่ถูกแจ้งซ้ำ */
-  readonly onStatusChange: (changes: readonly StatusChange[]) => void;
 }
 
 export interface OrderListStore {
   readonly getView: () => OrderListView;
   readonly subscribe: (listener: () => void) => () => void;
+  /**
+   * แถวที่สถานะเปลี่ยนจริง ไม่ว่าจะรู้จาก SSE หรือจากการโหลดใหม่ ซึ่งอาจมาถึงก่อน event
+   * event ซ้ำไม่ถูกแจ้งซ้ำ
+   */
+  readonly subscribeToChanges: (listener: (changed: readonly OrderSummary[]) => void) => () => void;
   /** บอกช่วงแถวที่ต้องแสดง (เริ่มจาก 0) */
   readonly ensure: (first: number, last: number) => void;
   /** โหลดช่วงที่กำลังดูใหม่ โดยยังแสดงข้อมูลเดิมระหว่างรอ */
   readonly refresh: () => void;
   readonly receive: (event: OrderEvent) => void;
+  /** แสดงผลทันทีแล้วย้อนกลับเองถ้าไม่สำเร็จ null คือยกเลิกไม่ได้หรือกำลังยกเลิกอยู่ */
+  readonly cancel: (orderId: string) => Promise<CancelResult | null>;
   /** หยุดทุก request เรียก ensure หรือ refresh เพื่อเริ่มใหม่ได้ */
   readonly stop: () => void;
 }
@@ -60,6 +64,7 @@ export const initialOrderListView: OrderListView = {
   error: null,
   loginRequired: false,
   newOrders: 0,
+  cancelling: new Set(),
 };
 
 export function pageOf(index: number): number {
@@ -67,14 +72,25 @@ export function pageOf(index: number): number {
 }
 
 /** undefined คือแถวนี้ยังไม่ได้โหลด */
-export function orderAt({ pages, rows }: OrderListView, index: number): OrderSummary | undefined {
-  const id = pages.get(pageOf(index))?.[index % ORDER_PAGE_SIZE];
-  return id === undefined ? undefined : rows.get(id)?.order;
+export function orderAt(view: OrderListView, index: number): OrderSummary | undefined {
+  const id = view.pages.get(pageOf(index))?.[index % ORDER_PAGE_SIZE];
+  return id === undefined ? undefined : orderById(view, id);
 }
 
-export function createOrderList({ load, onWarning, onStatusChange }: OrderListOptions): OrderListStore {
+/**
+ * การยกเลิกที่ยังไม่รู้ผลเป็นแค่ชั้นที่ทับตอนแสดง ไม่แตะสถานะจริง จึงย้อนกลับได้โดยไม่ต้องจำค่าเดิม
+ * และถ้า SSE บอกว่าจ่ายเงินไปแล้ว ชั้นนี้จะหายไปทันที
+ */
+export function orderById({ rows, cancelling }: OrderListView, id: string): OrderSummary | undefined {
+  const order = rows.get(id)?.order;
+  return order && cancelling.has(id) && canCancel(order.status) ? { ...order, status: "CANCELLED" } : order;
+}
+
+export function createOrderList(options: OrderListOptions): OrderListStore {
+  const { load, onWarning } = options;
   let view = initialOrderListView;
   const listeners = new Set<() => void>();
+  const changeListeners = new Set<(changed: readonly OrderSummary[]) => void>();
   const inFlight = new Map<number, AbortController>();
   /** รอบของข้อมูลในแต่ละหน้า ต่ำกว่า `round` คือต้องโหลดใหม่ */
   const loadedRound = new Map<number, number>();
@@ -90,6 +106,11 @@ export function createOrderList({ load, onWarning, onStatusChange }: OrderListOp
   const emit = (change: Partial<OrderListView>) => {
     view = { ...view, ...change };
     for (const listener of listeners) listener();
+  };
+  /** ผลการยกเลิกแจ้งโดยผู้ที่สั่งยกเลิก */
+  const announce = (orders: readonly OrderSummary[]) => {
+    const changed = orders.filter(({ id }) => !view.cancelling.has(id));
+    if (changed.length > 0) for (const listener of changeListeners) listener(changed);
   };
   const isStale = (page: number) => (loadedRound.get(page) ?? -1) < round;
 
@@ -136,6 +157,7 @@ export function createOrderList({ load, onWarning, onStatusChange }: OrderListOp
 
   const accept = (page: number, list: OrderList) => {
     const rows = new Map(view.rows);
+    const changed: OrderSummary[] = [];
     for (const summary of list.items) {
       const known = rows.get(summary.id);
       const result = known
@@ -145,12 +167,14 @@ export function createOrderList({ load, onWarning, onStatusChange }: OrderListOp
             buffered.filter(({ orderId }) => orderId === summary.id),
           );
       rows.set(summary.id, result.live);
+      if (known && known.order.status !== result.live.order.status) changed.push(result.live.order);
       result.warnings.forEach(onWarning);
       createdIds.delete(summary.id);
     }
     buffered = buffered.filter(({ orderId }) => !rows.has(orderId));
     const pages = new Map(view.pages).set(page, list.items.map(({ id }) => id));
     emit({ rows, pages, total: list.total, newOrders: createdIds.size });
+    announce(changed);
   };
 
   const receive = (event: OrderEvent) => {
@@ -166,9 +190,7 @@ export function createOrderList({ load, onWarning, onStatusChange }: OrderListOp
     const result = applyEvents(known, [event]);
     result.warnings.forEach(onWarning);
     if (result.live !== known) emit({ rows: new Map(view.rows).set(event.orderId, result.live) });
-    if (result.applied.length > 0) {
-      onStatusChange(result.applied.map((applied) => ({ order: result.live.order, event: applied })));
-    }
+    if (result.live.order.status !== known.order.status) announce([result.live.order]);
     if (result.live.deferred.length > 0) resyncSoon(event.orderId);
   };
 
@@ -180,6 +202,26 @@ export function createOrderList({ load, onWarning, onStatusChange }: OrderListOp
       for (const [page, ids] of view.pages) if (ids.includes(orderId)) loadedRound.delete(page);
       pump();
     }, RESYNC_DELAY_MS);
+  };
+
+  const cancel = async (orderId: string): Promise<CancelResult | null> => {
+    const target = view.rows.get(orderId);
+    if (!target || !canCancel(target.order.status) || view.cancelling.has(orderId)) return null;
+    emit({ cancelling: new Set(view.cancelling).add(orderId) });
+    const result = await options.cancel(orderId);
+
+    const cancelling = new Set(view.cancelling);
+    cancelling.delete(orderId);
+    const known = view.rows.get(orderId);
+    const latest = "order" in result ? result.order : null;
+    if (known && latest) {
+      const merged = mergeSummary(known, latest);
+      merged.warnings.forEach(onWarning);
+      emit({ cancelling, rows: new Map(view.rows).set(orderId, merged.live) });
+    } else {
+      emit({ cancelling, ...(result.type === "loginRequired" ? { loginRequired: true } : {}) });
+    }
+    return result;
   };
 
   const stop = () => {
@@ -194,6 +236,10 @@ export function createOrderList({ load, onWarning, onStatusChange }: OrderListOp
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    subscribeToChanges: (listener) => {
+      changeListeners.add(listener);
+      return () => changeListeners.delete(listener);
     },
     ensure: (first, last) => {
       const next: number[] = [];
@@ -214,6 +260,7 @@ export function createOrderList({ load, onWarning, onStatusChange }: OrderListOp
       pump();
     },
     receive,
+    cancel,
     stop,
   };
 }

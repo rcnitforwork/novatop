@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 interface ModalDialogProps {
   readonly open: boolean;
@@ -10,20 +10,24 @@ interface ModalDialogProps {
   readonly className?: string;
   /** กำลังทำงานที่หยุดกลางคันไม่ได้ จึงยังปิดไม่ได้ */
   readonly busy?: boolean;
+  /** ปุ่มที่ปลอดภัยที่สุด ถ้าไม่ระบุ เบราว์เซอร์จะเลือกตัวแรกที่รับ focus ได้ */
+  readonly initialFocus?: RefObject<HTMLElement | null>;
   readonly children: ReactNode;
 }
 
 /** ใช้ <dialog> ของเบราว์เซอร์ ซึ่งกัก focus, ปิดด้วย Esc และคืน focus ให้ปุ่มเดิมอยู่แล้ว */
-export function ModalDialog({ open, onClose, labelledBy, className, busy = false, children }: ModalDialogProps) {
+export function ModalDialog(props: ModalDialogProps) {
+  const { open, onClose, labelledBy, className, busy = false, initialFocus, children } = props;
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!open || !dialog) return;
     dialog.showModal();
+    initialFocus?.current?.focus();
     // รันตอนปิด และตอนที่ Next ซ่อนหน้านี้ไว้เมื่อเปลี่ยนหน้า
     return () => dialog.close();
-  }, [open]);
+  }, [open, initialFocus]);
 
   return (
     <dialog

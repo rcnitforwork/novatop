@@ -2,7 +2,7 @@
 
 import { defaultRangeExtractor, useWindowVirtualizer } from "@tanstack/react-virtual";
 import clsx from "clsx";
-import { ArrowDown, ArrowUp, ArrowUpDown, SearchX } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, RefreshCw, SearchX } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ErrorState, RetryButton } from "@/components/ui/error-state";
@@ -11,6 +11,7 @@ import { useMediaQuery } from "@/components/ui/use-media-query";
 import { useI18n } from "@/i18n/client";
 import { fillTemplate, formatNumber } from "@/i18n/format";
 import { initialOrderListView, ORDER_PAGE_SIZE, orderAt, type OrderListStore } from "@/lib/order-list";
+import type { OrderSummary } from "@/lib/order";
 import { nextSort, type OrderSort, type OrderSortColumn } from "@/lib/order-query";
 import {
   CARD_GAP,
@@ -21,6 +22,7 @@ import {
   TABLE_ROW_HEIGHT,
   tableGridClass,
 } from "./order-row";
+import { useStatusNews } from "./use-status-news";
 import { OrderListSkeleton } from "./order-skeleton";
 import { useOrdersText } from "./orders-text";
 
@@ -45,9 +47,10 @@ interface OrderResultsProps {
   readonly sort: OrderSort;
   readonly onSort: (sort: OrderSort) => void;
   readonly onClearFilters: () => void;
+  readonly onCancel: (order: OrderSummary) => void;
 }
 
-export function OrderResults({ store, sort, onSort, onClearFilters }: OrderResultsProps) {
+export function OrderResults({ store, sort, onSort, onClearFilters, onCancel }: OrderResultsProps) {
   const { locale, t: common } = useI18n();
   const { orders: t } = useOrdersText();
   const view = useSyncExternalStore(store.subscribe, store.getView, () => initialOrderListView);
@@ -112,6 +115,8 @@ export function OrderResults({ store, sort, onSort, onClearFilters }: OrderResul
     link.focus({ preventScroll: true });
   });
 
+  const statusNews = useStatusNews(store, () => new Set(items.flatMap(({ index }) => orderAt(view, index)?.id ?? [])));
+
   const announcement = (
     <p role="status" className="sr-only">
       {view.total !== null && fillTemplate(t.found, { total: formatNumber(count, locale) })}
@@ -167,6 +172,7 @@ export function OrderResults({ store, sort, onSort, onClearFilters }: OrderResul
             order={orderAt(view, index)}
             index={index}
             count={count}
+            onCancel={onCancel}
             style={{ transform: `translateY(${start - scrollMargin}px)` }}
           />
         </div>
@@ -177,6 +183,22 @@ export function OrderResults({ store, sort, onSort, onClearFilters }: OrderResul
   return (
     <div className="mt-4" aria-busy={view.loading}>
       {announcement}
+      <p role="status" className="sr-only">
+        {statusNews}
+      </p>
+      {view.newOrders > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            store.refresh();
+            window.scrollTo({ top: 0 });
+          }}
+          className={buttonClass("secondary", "sm", "mb-4 w-full")}
+        >
+          <RefreshCw aria-hidden className="size-4" />
+          {fillTemplate(t.newOrders, { count: formatNumber(view.newOrders, locale) })}
+        </button>
+      )}
       {view.error && (
         <div
           key={view.error.serial}

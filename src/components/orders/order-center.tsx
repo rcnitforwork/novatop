@@ -1,15 +1,23 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { useI18n } from "@/i18n/client";
 import { orderListSchema } from "@/lib/api-schemas";
-import { createOrderList, initialOrderListView, ORDER_PAGE_SIZE, type OrderListStore } from "@/lib/order-list";
+import { cancelOrder } from "@/lib/cancel-order";
+import { createOrderList, initialOrderListView, ORDER_PAGE_SIZE, orderById, type OrderListStore } from "@/lib/order-list";
 import { emptyOrderFilters, parseOrderFilters, toOrderParams, type OrderFilters } from "@/lib/order-query";
 import { getJson } from "@/lib/request-error";
+import { CancelDialog } from "./cancel-dialog";
 import { LoginRequired } from "./login-required";
 import { OrderResults } from "./order-results";
+import { focusOrderRow } from "./order-row";
 import { OrderToolbar } from "./order-toolbar";
+import { OrdersHeading } from "./orders-heading";
+import { Notice } from "./notice";
+import { useCancelNotice } from "./use-cancel-notice";
+import { useOrderStream } from "./use-order-stream";
 
 function createStore(query: string): OrderListStore {
   return createOrderList({
@@ -19,7 +27,7 @@ function createStore(query: string): OrderListStore {
       params.set("limit", String(ORDER_PAGE_SIZE));
       return orderListSchema.parse(await getJson(`/api/orders?${params}`, undefined, { signal }));
     },
-    onStatusChange: () => {},
+    cancel: cancelOrder,
     onWarning: (warning) => console.warn("[order] Rejected status change", warning),
   });
 }
@@ -38,7 +46,14 @@ export function OrderCenter() {
   const filters = parseOrderFilters(new URLSearchParams(searchParams));
   const query = toOrderParams(filters).toString();
   const store = useMemo(() => createStore(query), [query]);
-  const { loginRequired } = useSyncExternalStore(store.subscribe, store.getView, () => initialOrderListView);
+  const view = useSyncExternalStore(store.subscribe, store.getView, () => initialOrderListView);
+  const [cancelId, setCancelId] = useState<string | null>(null);
+  const { notice, showResult, dismiss } = useCancelNotice();
+  const connection = useOrderStream({
+    enabled: !view.loginRequired,
+    onEvent: store.receive,
+    onResync: store.refresh,
+  });
 
   // ลิงก์ที่มี Player ID หรืออีเมลใน q ต้องไม่ค้างอยู่ใน URL และประวัติ
   const hasRejectedSearch = (searchParams.get("q") ?? "") !== filters.q;
@@ -52,9 +67,27 @@ export function OrderCenter() {
     writeUrl({ ...current, ...update }, mode);
   };
 
-  if (loginRequired) return <LoginRequired />;
+  const confirmCancel = async (id: string) => {
+    dismiss();
+    const pending = store.cancel(id);
+    // ปิด dialog ให้เสร็จก่อน ไม่อย่างนั้นเบราว์เซอร์จะคืน focus ไปที่ปุ่มยกเลิกซึ่งกดไม่ได้แล้ว
+    flushSync(() => setCancelId(null));
+    focusOrderRow(id);
+    const result = await pending;
+    if (result) showResult(id, result);
+  };
+
+  if (view.loginRequired) {
+    return (
+      <>
+        <OrdersHeading />
+        <LoginRequired />
+      </>
+    );
+  }
   return (
     <>
+      <OrdersHeading connection={connection} />
       <OrderToolbar filters={filters} onChange={change} />
       <OrderResults
         key={`${locale}?${query}`}
@@ -62,7 +95,14 @@ export function OrderCenter() {
         sort={filters.sort}
         onSort={(sort) => change({ sort })}
         onClearFilters={() => change({ ...emptyOrderFilters, sort: filters.sort })}
+        onCancel={({ id }) => setCancelId(id)}
       />
+      <CancelDialog
+        order={cancelId === null ? null : (orderById(view, cancelId) ?? null)}
+        onConfirm={confirmCancel}
+        onClose={() => setCancelId(null)}
+      />
+      <Notice notice={notice} onDismiss={dismiss} />
     </>
   );
 }

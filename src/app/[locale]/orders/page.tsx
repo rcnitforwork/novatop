@@ -37,8 +37,7 @@ export default async function OrdersPage() {
   const { nav, orders } = await getDictionary();
   return (
     <main id="main" className="mx-auto w-full max-w-308 flex-1 px-4 pt-6 md:pt-9">
-      <h1 className="text-h2 font-bold md:text-h1">{nav.orders}</h1>
-      <Suspense fallback={<OrderCenterSkeleton label={orders.loading} />}>
+      <Suspense fallback={<OrderCenterSkeleton title={nav.orders} label={orders.loading} />}>
         <OrdersContent />
       </Suspense>
     </main>

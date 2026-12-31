@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { useI18n } from "@/i18n/client";
 import { fillTemplate, formatBaht, formatCountdown } from "@/i18n/format";
 import { orderDetailSchema } from "@/lib/api-schemas";
+import { orderFromConflict } from "@/lib/cancel-order";
 import type { OrderDetail } from "@/lib/order";
 import { postJson, RequestError } from "@/lib/request-error";
 import { useCheckoutText } from "./checkout-text";
@@ -19,14 +20,6 @@ const QrCode = dynamic(() => import("./qr-code"), {
 });
 
 const WARNING_SECONDS = 120;
-
-/** 409 แปลว่าสถานะเปลี่ยนไปแล้ว เช่น จ่ายสำเร็จจากครั้งก่อนที่คำตอบหาย server จะแนบออเดอร์ล่าสุดมา */
-function orderFromConflict(error: RequestError): OrderDetail | null {
-  const { details } = error;
-  if (typeof details !== "object" || details === null || !("order" in details)) return null;
-  const result = orderDetailSchema.safeParse(details.order);
-  return result.success ? result.data : null;
-}
 
 interface PromptPayPanelProps {
   readonly order: OrderDetail;
@@ -52,6 +45,7 @@ export function PromptPayPanel({ order, remainingSeconds, onUpdate }: PromptPayP
       onUpdate(orderDetailSchema.parse(await postJson(`/api/orders/${order.id}/simulate-payment`, {})));
     } catch (caught) {
       const failure = caught instanceof RequestError ? caught : new RequestError("server");
+      // 409 แปลว่าสถานะเปลี่ยนไปแล้ว เช่น จ่ายสำเร็จจากครั้งก่อนที่คำตอบหาย
       const latest = orderFromConflict(failure);
       if (latest) onUpdate(latest);
       else setError(failure);

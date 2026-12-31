@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { useI18n } from "@/i18n/client";
 import { fillTemplate, formatBaht, formatDateTime } from "@/i18n/format";
 import type { OrderSummary } from "@/lib/order";
+import { canCancel } from "@/lib/state-machine";
 import { useOrdersText } from "./orders-text";
 
 /** ความสูงคงที่ ตารางจึงคำนวณตำแหน่งของทุกแถวได้โดยไม่ต้องวัด ถ้าแก้ต้องตรงกับ class ด้านล่าง */
@@ -31,6 +32,7 @@ interface OrderRowProps {
   readonly index: number;
   readonly count: number;
   readonly style: CSSProperties;
+  readonly onCancel: (order: OrderSummary) => void;
 }
 
 const linkClass = "font-medium text-brand-primary underline underline-offset-4";
@@ -47,10 +49,31 @@ function DetailsLink({ order, index }: { order: OrderSummary; index: number }) {
       prefetch={false}
       aria-label={fillTemplate(t.viewDetailsOf, { id: order.id })}
       {...{ [ROW_LINK_ATTRIBUTE]: index }}
+      data-order-link={order.id}
       className={clsx(linkClass, "inline-flex min-h-6 items-center")}
     >
       {t.viewDetails}
     </Link>
+  );
+}
+
+/** ลิงก์ของแถวที่รับ focus แทนปุ่มยกเลิก ซึ่งกดไม่ได้แล้วหลังยืนยัน */
+export function focusOrderRow(id: string): void {
+  document.querySelector<HTMLElement>(`[data-order-link="${id}"]`)?.focus();
+}
+
+function CancelButton({ order, onCancel }: Pick<OrderRowProps, "onCancel"> & { order: OrderSummary }) {
+  const { orders: t } = useOrdersText();
+  return (
+    <button
+      type="button"
+      disabled={!canCancel(order.status)}
+      aria-label={fillTemplate(t.cancel.actionOf, { id: order.id })}
+      onClick={() => onCancel(order)}
+      className="min-h-6 cursor-pointer font-medium text-status-failed-fg underline underline-offset-4 disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
+    >
+      {t.cancel.action}
+    </button>
   );
 }
 
@@ -66,7 +89,7 @@ function OrderIdCopy({ id }: { id: string }) {
   );
 }
 
-export function OrderTableRow({ order, index, style }: OrderRowProps) {
+export function OrderTableRow({ order, index, style, onCancel }: OrderRowProps) {
   const { locale } = useI18n();
   const { orders: t, orderStatus } = useOrdersText();
   // แถวที่ 1 คือหัวตาราง
@@ -107,12 +130,13 @@ export function OrderTableRow({ order, index, style }: OrderRowProps) {
       </div>
       <div role="cell" className="flex items-center gap-4 whitespace-nowrap">
         <DetailsLink order={order} index={index} />
+        <CancelButton order={order} onCancel={onCancel} />
       </div>
     </div>
   );
 }
 
-export function OrderCard({ order, index, count, style }: OrderRowProps) {
+export function OrderCard({ order, index, count, style, onCancel }: OrderRowProps) {
   const { locale } = useI18n();
   const { orders: t, orderStatus } = useOrdersText();
   const itemProps = { role: "listitem", "aria-posinset": index + 1, "aria-setsize": count, style } as const;
@@ -147,6 +171,7 @@ export function OrderCard({ order, index, count, style }: OrderRowProps) {
       </div>
       <div className="mt-2 flex items-center gap-6 border-t border-default pt-2">
         <DetailsLink order={order} index={index} />
+        <CancelButton order={order} onCancel={onCancel} />
       </div>
     </div>
   );
