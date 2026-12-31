@@ -338,6 +338,19 @@ describe("เลือก store จาก env", () => {
     expect(getStorePrefix(env(values as Record<string, string>))).toBe(expected);
   });
 
+  it("ค่าว่างคือไม่ได้ตั้ง Redis และใช้ memory ซึ่ง E2E ใช้กันไม่ให้แตะ Redis จริง", () => {
+    const empty = {
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
+      KV_REST_API_URL: "",
+      KV_REST_API_TOKEN: "",
+    };
+    expect(getRedisConfig(env(empty))).toBeNull();
+    // บน Serverless ที่ไม่มี Redis ต้อง error จึงยืนยันได้ว่าไม่ได้สร้าง Redis client
+    expect(() => createStore(env({ ...empty, VERCEL: "1" }))).toThrow(ConfigError);
+    expect(() => createStore(env(empty))).not.toThrow();
+  });
+
   it("รองรับชื่อ env ของทั้ง Upstash และ Vercel", () => {
     const expected = { url: "https://x.upstash.io", token: "t" };
     expect(
