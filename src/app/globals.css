@@ -1,26 +1,311 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* next-themes ตั้ง data-theme บน <html> จึงผูก dark: กับ attribute นี้แทน prefers-color-scheme */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* ---------- Design tokens: Light ---------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #F3F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-subtle: #E9EDF4;
+
+  /* Text */
+  --text-primary: #101828;
+  --text-secondary: #3D4A61;
+  --text-muted: #566279;
+  --text-inverse: #FFFFFF;
+
+  /* Borders */
+  --border-default: #D3DAE6;
+  --border-strong: #748198;
+  --border-focus: #1F47D1;
+
+  /* Brand */
+  --brand-primary: #1F47D1;
+  --brand-primary-hover: #17369F;
+  --brand-primary-subtle: #E4EAFD;
+
+  /* Order status */
+  --status-pending-bg: #FFF1CC;
+  --status-pending-fg: #7A4A00;
+  --status-paid-bg: #D5F3F3;
+  --status-paid-fg: #0B5A60;
+  --status-processing-bg: #E0E9FF;
+  --status-processing-fg: #2340A8;
+  --status-completed-bg: #DAF4E1;
+  --status-completed-fg: #14592F;
+  --status-failed-bg: #FFE3E0;
+  --status-failed-fg: #9E1C17;
+  --status-expired-bg: #F1E9E1;
+  --status-expired-fg: #66492F;
+  --status-cancelled-bg: #E4E8EF;
+  --status-cancelled-fg: #434E61;
+  --status-refunded-bg: #F9E2F3;
+  --status-refunded-fg: #85206B;
+
+  /* Focus ring */
+  --ring-focus: #1F47D1;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ---------- Design tokens: Dark (เฉพาะบนจอ กระดาษใช้ Light เสมอ) ---------- */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* Surfaces */
+    --bg-canvas: #0B0F1A;
+    --bg-surface: #131927;
+    --bg-surface-elevated: #1C2435;
+    --bg-subtle: #222B3E;
+
+    /* Text */
+    --text-primary: #F2F5FA;
+    --text-secondary: #C3CCDB;
+    --text-muted: #9CA8BD;
+    --text-inverse: #0B0F1A;
+
+    /* Borders */
+    --border-default: #2E394F;
+    --border-strong: #75829B;
+    --border-focus: #8FAAFF;
+
+    /* Brand */
+    --brand-primary: #8FAAFF;
+    --brand-primary-hover: #B3C5FF;
+    --brand-primary-subtle: #1B2850;
+
+    /* Order status */
+    --status-pending-bg: #3A2A08;
+    --status-pending-fg: #FFCF66;
+    --status-paid-bg: #0A3338;
+    --status-paid-fg: #6FDDE0;
+    --status-processing-bg: #1A2A5C;
+    --status-processing-fg: #A9BFFF;
+    --status-completed-bg: #0F3620;
+    --status-completed-fg: #7CE0A0;
+    --status-failed-bg: #471715;
+    --status-failed-fg: #FFB0A8;
+    --status-expired-bg: #33281F;
+    --status-expired-fg: #DDBFA3;
+    --status-cancelled-bg: #2A3243;
+    --status-cancelled-fg: #C0CADB;
+    --status-refunded-bg: #401537;
+    --status-refunded-fg: #F5A8DD;
+
+    /* Focus ring */
+    --ring-focus: #FFD24A;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------- Design tokens: ใช้ร่วมกันทั้งสองธีม ---------- */
+:root {
+  /* Type scale: line-height ไม่ต่ำกว่า 1.4 เพื่อไม่ให้สระบน-ล่างของไทยถูกตัด */
+  --font-size-display: 3rem;
+  --line-height-display: 1.4;
+  --font-size-h1: 2.25rem;
+  --line-height-h1: 1.4;
+  --font-size-h2: 1.75rem;
+  --line-height-h2: 1.45;
+  --font-size-h3: 1.25rem;
+  --line-height-h3: 1.5;
+  --font-size-body: 1rem;
+  --line-height-body: 1.65;
+  --font-size-small: 0.875rem;
+  --line-height-small: 1.65;
+  --font-size-caption: 0.75rem;
+  --line-height-caption: 1.65;
+  --thai-clip-pad: 0.15em;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+}
+
+/* ---------- Mapping เป็น utility ของ Tailwind v4 ---------- */
+@theme inline {
+  /* bg-canvas, bg-surface, ... */
+  --background-color-canvas: var(--bg-canvas);
+  --background-color-surface: var(--bg-surface);
+  --background-color-surface-elevated: var(--bg-surface-elevated);
+  --background-color-subtle: var(--bg-subtle);
+
+  /* text-primary, text-secondary, ... */
+  --text-color-primary: var(--text-primary);
+  --text-color-secondary: var(--text-secondary);
+  --text-color-muted: var(--text-muted);
+  --text-color-inverse: var(--text-inverse);
+
+  /* border-default, border-strong, border-focus */
+  --border-color-default: var(--border-default);
+  --border-color-strong: var(--border-strong);
+  --border-color-focus: var(--border-focus);
+
+  /* bg-brand-primary, text-brand-primary, ... */
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-primary-hover: var(--brand-primary-hover);
+  --color-brand-primary-subtle: var(--brand-primary-subtle);
+
+  /* bg-status-<name>-bg, text-status-<name>-fg */
+  --color-status-pending-bg: var(--status-pending-bg);
+  --color-status-pending-fg: var(--status-pending-fg);
+  --color-status-paid-bg: var(--status-paid-bg);
+  --color-status-paid-fg: var(--status-paid-fg);
+  --color-status-processing-bg: var(--status-processing-bg);
+  --color-status-processing-fg: var(--status-processing-fg);
+  --color-status-completed-bg: var(--status-completed-bg);
+  --color-status-completed-fg: var(--status-completed-fg);
+  --color-status-failed-bg: var(--status-failed-bg);
+  --color-status-failed-fg: var(--status-failed-fg);
+  --color-status-expired-bg: var(--status-expired-bg);
+  --color-status-expired-fg: var(--status-expired-fg);
+  --color-status-cancelled-bg: var(--status-cancelled-bg);
+  --color-status-cancelled-fg: var(--status-cancelled-fg);
+  --color-status-refunded-bg: var(--status-refunded-bg);
+  --color-status-refunded-fg: var(--status-refunded-fg);
+
+  /* ring-ring-focus, outline-ring-focus */
+  --color-ring-focus: var(--ring-focus);
+
+  /* text-display, text-h1, ..., text-caption (มาพร้อม line-height) */
+  --text-display: var(--font-size-display);
+  --text-display--line-height: var(--line-height-display);
+  --text-h1: var(--font-size-h1);
+  --text-h1--line-height: var(--line-height-h1);
+  --text-h2: var(--font-size-h2);
+  --text-h2--line-height: var(--line-height-h2);
+  --text-h3: var(--font-size-h3);
+  --text-h3--line-height: var(--line-height-h3);
+  --text-body: var(--font-size-body);
+  --text-body--line-height: var(--line-height-body);
+  --text-small: var(--font-size-small);
+  --text-small--line-height: var(--line-height-small);
+  --text-caption: var(--font-size-caption);
+  --text-caption--line-height: var(--line-height-caption);
+
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-10: var(--space-10);
+  --spacing-12: var(--space-12);
+
+  /*
+   * ชี้ไปที่ตัวแปรของ next/font โดยตรง และใส่ radius เป็นค่าจริง
+   * เพราะชื่อเดียวกันแบบ --font-sans: var(--font-sans) จะอ้างถึงตัวเอง
+   */
+  --font-sans:
+    var(--font-plex-thai, "IBM Plex Sans Thai"), "Inter", system-ui, sans-serif;
+  /* มีฟอนต์ไทยเป็นตัวสำรองสำหรับ ฿ และอักษรไทยที่ปนกับตัวเลข */
+  --font-mono:
+    var(--font-jetbrains, "JetBrains Mono"),
+    var(--font-plex-thai, "IBM Plex Sans Thai"), ui-monospace, monospace;
+
+  /* ความกว้างที่ตารางออเดอร์ครบทุกคอลัมน์ แคบกว่านี้ใช้การ์ด (ค่าเดียวกับ TABLE_QUERY) */
+  --breakpoint-table: 74rem;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+}
+
+/* พิมพ์ใบเสร็จของ Order Detail */
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  /* next-themes ใส่ color-scheme ไว้ใน style ของ <html> */
+  html {
+    color-scheme: light !important;
+  }
+  body {
+    background: none;
+    font-size: 11pt;
+  }
+}
+
+@layer base {
+  body {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring-focus);
+    outline-offset: 2px;
+  }
+
+  /* หน้าหลังไม่เลื่อนตามเมื่อมี dialog เปิดอยู่ */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .price {
+    @apply font-mono tabular-nums;
+  }
+
+  /* ใช้กับข้อความไทยที่ถูกตัดบรรทัดหรืออยู่ในกล่อง overflow: hidden */
+  .thai-clip-safe {
+    padding-block: var(--thai-clip-pad);
+  }
+}
+
+@layer components {
+  /* HTML จาก API ที่ sanitize แล้ว มีได้เฉพาะ p, b, i, ul, li, a */
+  .rich-text {
+    overflow-wrap: anywhere;
+
+    > * + * {
+      margin-top: var(--space-3);
+    }
+    b {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    ul {
+      list-style: disc;
+      padding-left: var(--space-5);
+    }
+    a {
+      color: var(--brand-primary);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    /* ข้อความหลัง / อ่านโดย Screen Reader แทนลูกศร */
+    a::after {
+      content: " ↗" / "";
+    }
+  }
 }
