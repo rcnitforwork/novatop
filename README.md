@@ -3,8 +3,13 @@
 เว็บพอร์ทัลเติมเกม: เลือกเกม → ชำระเงิน → ติดตามออเดอร์แบบ realtime
 สร้างด้วย Next.js 16 (App Router), TypeScript และ Tailwind CSS v4
 
-> **สถานะ:** จบเฟส 5 เลือกเกม ชำระเงิน และติดตามออเดอร์ได้ครบแล้ว
-> ยังไม่มี E2E, CI และ Live Demo (เฟส 6)
+<!-- TODO(ผู้พัฒนา): ใส่ลิงก์จริงก่อนส่งงาน ลิงก์ Claude Design ต้องเปิดได้โดยไม่ต้องขอสิทธิ์ -->
+
+| ลิงก์ | URL |
+|---|---|
+| Live Demo | _ยังไม่ได้เติม_ |
+| Claude Design (Design Tokens, Component Sheet, ทุกหน้าจอ) | _ยังไม่ได้เติม_ |
+| Prototype ของ Checkout | _ยังไม่ได้เติม_ |
 
 ## วิธีรัน
 
@@ -23,8 +28,12 @@ npm run dev                  # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run typecheck` | ตรวจ type |
 | `npm test` | Unit test |
+| `npm run test:coverage` | Unit test พร้อม coverage ของ `src/lib/` ไม่ผ่านถ้าต่ำกว่า 80% |
 | `npm run build` แล้ว `npm start` | รันแบบ production |
+| `npm run test:e2e` | E2E ด้วย Playwright ต้อง `npm run build` ก่อน |
 | `node scripts/generate-covers.mjs` | สร้างภาพปกเกมใหม่ |
+
+ครั้งแรกที่รัน E2E ให้ติดตั้งเบราว์เซอร์ด้วย `npx playwright install chromium` E2E เปิด server เองและเก็บ state ใน memory เสมอ จึงไม่แตะ Redis แม้ `.env.local` จะตั้งไว้
 
 ### ลองชำระเงิน
 
@@ -60,17 +69,34 @@ npm run dev                  # http://localhost:3000
 | SHOULD | Security headers | เสร็จ |
 | MUST | Login ด้วย Email + OTP และกลับหน้าเดิมอย่างปลอดภัย | เสร็จ |
 | MUST | Checkout 3 ขั้น, คูปอง, QR 15 นาที | เสร็จ |
-| MUST | กดชำระซ้ำหรือ refresh แล้วได้ออเดอร์เดียว, ยืนยันใหม่เมื่อราคาเปลี่ยน | เสร็จ ยังไม่มี E2E ใน repo (เฟส 6) |
+| MUST | กดชำระซ้ำหรือ refresh แล้วได้ออเดอร์เดียว, ยืนยันใหม่เมื่อราคาเปลี่ยน | เสร็จ มี E2E |
 | SHOULD | ย้าย focus เมื่อเปลี่ยนขั้น และบอกขั้นให้ Screen Reader | เสร็จ |
 | MUST | ตาราง 10,000 แถว, กรอง ค้นหา เรียง ทุกค่าอยู่ใน URL | เสร็จ |
-| MUST | สถานะ realtime ผ่าน SSE และประกาศให้ Screen Reader | เสร็จ หน้าจอยังไม่ได้ทดสอบบน Vercel |
+| MUST | สถานะ realtime ผ่าน SSE และประกาศให้ Screen Reader | เสร็จ มี E2E |
 | MUST | ยกเลิกแบบ optimistic และย้อนกลับเมื่อ server ปฏิเสธ | เสร็จ |
 | MUST | Order Detail พร้อม Timeline แบบ realtime | เสร็จ |
 | SHOULD | Export CSV สูงสุด 10,000 แถว | เสร็จ ยังไม่ได้เปิดไฟล์ใน Excel จริง |
 | SHOULD | กราฟ 30 วันและสัดส่วนสถานะ พร้อมตารางทางเลือก | เสร็จ |
-| SHOULD | พิมพ์ใบเสร็จ A4 | เสร็จ ทดสอบโดยสร้าง PDF ใน Edge |
-| BONUS | เปิดดูแบบ Offline (PWA), Command Palette | ไม่ได้ทำ |
-| MUST | E2E, CI, Live Demo | ยังไม่ทำ (เฟส 6) |
+| SHOULD | พิมพ์ใบเสร็จ A4 | เสร็จ E2E ตรวจว่าได้หนึ่งหน้า A4 ยังไม่ได้พิมพ์ลงกระดาษ |
+| MUST | E2E: ชำระสำเร็จ, กดซ้ำได้ออเดอร์เดียว, `PRICE_CHANGED` | เสร็จ |
+| MUST | GitHub Actions บน Pull Request | เสร็จ |
+| SHOULD | axe ใน E2E ไม่พบปัญหา serious / critical | เสร็จ ตรวจหน้าหลักและทุกขั้นของ Checkout ทั้งสองธีม |
+| SHOULD | Coverage ของ `src/lib/` ≥ 80% | เสร็จ (บรรทัด 98%, branch 93%) |
+| MUST | Live Demo | รอ deploy Production |
+| SHOULD | Component Test และ Storybook | ไม่ได้ทำ |
+| BONUS | Offline (PWA), Command Palette, `POST /api/vitals` | ไม่ได้ทำ |
+
+### สิ่งที่ตัดออก และเหตุผล
+
+- **Component Test และ Storybook:** เวลาที่เหลือใช้กับ E2E, axe และ CI ก่อน เพราะตรวจ component ในหน้าจอจริงพร้อม API และครอบคลุมเงื่อนไข MUST ส่วนภาพรวมของ component ดูได้จาก Component Sheet ในงานออกแบบ
+- **PWA / Service Worker:** cache ที่ผิดพลาดอาจแสดงราคาหรือสถานะเก่า ซึ่งเสี่ยงกว่าประโยชน์ที่ได้ ตอนนี้มีแถบแจ้งเมื่อออฟไลน์
+- **Command Palette:** ค้นหาด้วย Order ID ได้แล้วใน Order Center
+- **`/api/vitals`:** ต้องเก็บข้อมูลเพิ่มใน Redis ซึ่งมีโควตาจำกัด จึงวัดด้วย Lighthouse แทน และ**ไม่มีค่า INP จากผู้ใช้จริง**
+
+### ยังไม่ได้ตรวจ
+
+- รอตรวจบน Production: `bump-prices` กับ Redis จริง, เปิดไฟล์ CSV ใน Excel และพิมพ์ใบเสร็จลงกระดาษ
+- Safari, มือถือเครื่องจริง และ Screen Reader จริง (รัน Checkout บน Firefox และ WebKit ของ Playwright ผ่านแล้ว แต่ WebKit ไม่ใช่ Safari ตัวจริง)
 
 ## SEO
 
@@ -101,14 +127,50 @@ npm run dev                  # http://localhost:3000
 
 ## ผลวัด
 
-วัดบนเครื่องพัฒนาด้วย `next start` และ state ใน memory (Lighthouse 13.9.1 แบบ Mobile หน้าละ 2 รอบ ได้คะแนนเท่ากัน) ตารางนี้วัดเมื่อจบเฟส 3 **ยังไม่ได้วัดซ้ำหลังเฟส 4 และ 5 และยังไม่ได้วัดบน Vercel ที่ใช้ Redis จริง**
+### Lighthouse
 
-| หน้า | Performance | Accessibility | Best Practices | SEO | LCP | CLS | JS (gzip) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `/th` | 100 | 100 | 100 | 100 | 1.6 s | 0 | 159 KB |
-| `/th/games/starfall-legends` | 100 | 100 | 100 | 100 | 1.4 s | 0 | 157 KB |
+วัดหลังเฟส 5 บนเครื่องพัฒนาด้วย `next start` และ state ใน memory (Lighthouse 13.9.1 แบบ Mobile หน้าละ 3 รอบ) **ยังไม่ใช่ผลจาก Production**
 
-หลังเฟส 5 นับขนาดไฟล์ JS ที่ HTML อ้างถึงแล้วบีบด้วย gzip ได้ 161 KB (Catalog) และ 159 KB (Game Detail) ยังต่ำกว่าเกณฑ์ 180 KB ของ Catalog ส่วน Order Center 216 KB และ Order Detail 202 KB ซึ่งโจทย์ไม่ได้กำหนดเพดาน วิธีนับต่างจาก Lighthouse จึงเทียบกับตารางตรงๆ ไม่ได้
+| หน้า | รอบ | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `/th` | 1 | 98 | 100 | 100 | 100 | 2.33 s | 0 | 85 ms |
+| | 2 | 99 | 100 | 100 | 100 | 1.92 s | 0 | 69 ms |
+| | 3 | 99 | 100 | 100 | 100 | 1.60 s | 0 | 95 ms |
+| `/th/games/starfall-legends` | 1 | 100 | 100 | 100 | 100 | 1.37 s | 0 | 64 ms |
+| | 2 | 100 | 100 | 100 | 100 | 1.07 s | 0 | 66 ms |
+| | 3 | 99 | 100 | 100 | 100 | 1.37 s | 0 | 137 ms |
+
+ทุกรอบผ่านเกณฑ์ Performance ≥ 90, LCP < 2.5 s และ CLS < 0.1
+
+### ขนาด JavaScript ของ Catalog (gzip)
+
+| วิธีนับ | ขนาด |
+|---|---:|
+| ไฟล์ที่ HTML อ้างถึง (First-load JS) | 161 KiB |
+| รวมไฟล์ที่โหลดเพิ่มเองหลังเปิดหน้า | 170 KiB |
+| ที่ Lighthouse เห็น ซึ่งรวม HTTP header | 179 KiB |
+
+เกณฑ์คือ 180 KB หน้านี้จึงเหลือที่ว่างไม่มาก
+
+### ผล `next build`
+
+Next 16 ไม่แสดงขนาด JS ในผล build แล้ว จึงนับเองตามตารางด้านบน
+
+```text
+▲ Next.js 16.5.3 (Turbopack)
+✓ Compiled successfully
+✓ Generating static pages (103/103)
+
+Route (app)
+◐ /[locale]                          th, en
+◐ /[locale]/games/[slug]             64 หน้า
+◐ /[locale]/login, /checkout, /orders, /orders/[id]
+ƒ /[locale]/opengraph-image, /[locale]/games/[slug]/opengraph-image
+ƒ /api/*
+○ /robots.txt, /sitemap.xml
+
+○ Static   ◐ Partial Prerender   ƒ Dynamic   (ย่อจากผลจริง)
+```
 
 ## เอกสารอื่น
 
