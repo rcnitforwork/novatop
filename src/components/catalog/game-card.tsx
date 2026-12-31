@@ -30,9 +30,9 @@ export function GameCard({ game, locale, t, eager = false }: GameCardProps) {
           className="aspect-8/5 w-full object-cover"
         />
         <div className="flex flex-1 flex-col p-3 md:p-4">
-          {/* ความสูงขั้นต่ำอยู่ที่กล่องนอก ถ้าใส่ที่ h2 บรรทัดที่ 3 จะโผล่ใต้จุดไข่ปลา */}
+          {/* ห้ามใส่ความสูงขั้นต่ำหรือ padding-bottom ที่ h2 เพราะบรรทัดที่ 3 จะโผล่ใต้จุดไข่ปลา ใช้ line-height กันสระแหว่งแทน */}
           <div className="min-h-13 md:min-h-14.5">
-            <h2 className="line-clamp-2 pb-0.5 text-small leading-relaxed font-semibold wrap-anywhere group-hover:text-brand-primary md:text-body md:leading-relaxed">
+            <h2 className="line-clamp-2 text-small leading-[1.75] font-semibold wrap-anywhere group-hover:text-brand-primary md:text-body md:leading-[1.75]">
               {game.name[locale]}
             </h2>
           </div>
