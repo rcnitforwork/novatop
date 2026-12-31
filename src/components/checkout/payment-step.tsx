@@ -23,10 +23,13 @@ interface PaymentStepProps {
   readonly draft: CheckoutDraft;
   readonly store: DraftStore;
   readonly quoteState: QuoteState;
+  /** ราคาเดิมใช้ไม่ได้ตอนชำระเงิน จึงถูกส่งกลับมาขั้นนี้ */
+  readonly quoteRejected: boolean;
   readonly onNext: () => void;
 }
 
-export function PaymentStep({ headingRef, formId, draft, store, quoteState, onNext }: PaymentStepProps) {
+export function PaymentStep(props: PaymentStepProps) {
+  const { headingRef, formId, draft, store, quoteState, quoteRejected, onNext } = props;
   const { t } = useI18n();
   const { checkout, paymentMethod: names } = useCheckoutText();
   const id = useId();
@@ -44,6 +47,11 @@ export function PaymentStep({ headingRef, formId, draft, store, quoteState, onNe
         <StepHeading ref={headingRef} step={2}>
           {checkout.step2}
         </StepHeading>
+        {quoteRejected && (
+          <p role="alert" className="mt-3 rounded-md bg-status-pending-bg p-3 text-small text-status-pending-fg">
+            {checkout.review.quoteRejected}
+          </p>
+        )}
         <fieldset className="mt-3 min-w-0 space-y-3">
           <legend className="sr-only">{checkout.method}</legend>
           {paymentMethods.map((method) => {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { hasLocale } from "./config";
 import { en } from "./dictionaries/en";
 import { th } from "./dictionaries/th";
-import { fillTemplate, formatBaht, formatDateTime, formatNumber } from "./format";
+import { fillTemplate, formatBaht, formatCountdown, formatDateTime, formatNumber } from "./format";
 import { getLocaleFromPathname, localizePath, stripLocale } from "./routing";
 
 describe("hasLocale", () => {
@@ -73,6 +73,13 @@ describe("dictionaries", () => {
     expect(en.nav.home).toBe("Catalog");
   });
 });
+
+it.each([
+  [900, "15:00"],
+  [899, "14:59"],
+  [9, "00:09"],
+  [0, "00:00"],
+])("formatCountdown(%i) = %s", (seconds, expected) => expect(formatCountdown(seconds)).toBe(expected));
 
 describe("formatBaht", () => {
   it.each([

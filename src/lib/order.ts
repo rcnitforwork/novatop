@@ -2,6 +2,10 @@ import type { LocalizedText } from "./game";
 import type { PaymentMethod, PriceBreakdown } from "./pricing";
 import type { OrderStatus } from "./state-machine";
 
+export function isOrderId(value: unknown): value is string {
+  return typeof value === "string" && /^ORD-\d{13}-\d{3}$/.test(value);
+}
+
 /** รูปแบบออเดอร์ที่ API ส่งให้ client จึงมีเฉพาะ Player ID ที่ปิดบังแล้ว */
 
 export interface OrderHistoryEntry {

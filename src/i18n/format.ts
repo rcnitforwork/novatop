@@ -76,6 +76,14 @@ export function formatNumber(value: number, locale: Locale): string {
   return numberFormats[locale].format(value);
 }
 
+const twoDigits = new Intl.NumberFormat("en-US", { minimumIntegerDigits: 2 });
+
+/** 899 -> "14:59" */
+export function formatCountdown(totalSeconds: number): string {
+  const seconds = totalSeconds % 60;
+  return `${twoDigits.format((totalSeconds - seconds) / 60)}:${twoDigits.format(seconds)}`;
+}
+
 /** ("แสดง {shown} เกม", { shown: "12" }) -> "แสดง 12 เกม" ตัวแปรที่ไม่ได้ส่งมาจะคงไว้ตามเดิม */
 export function fillTemplate(template: string, values: Readonly<Record<string, string>>): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>

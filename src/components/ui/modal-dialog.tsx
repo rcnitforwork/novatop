@@ -8,11 +8,13 @@ interface ModalDialogProps {
   readonly onClose: () => void;
   readonly labelledBy: string;
   readonly className?: string;
+  /** กำลังทำงานที่หยุดกลางคันไม่ได้ จึงยังปิดไม่ได้ */
+  readonly busy?: boolean;
   readonly children: ReactNode;
 }
 
 /** ใช้ <dialog> ของเบราว์เซอร์ ซึ่งกัก focus, ปิดด้วย Esc และคืน focus ให้ปุ่มเดิมอยู่แล้ว */
-export function ModalDialog({ open, onClose, labelledBy, className, children }: ModalDialogProps) {
+export function ModalDialog({ open, onClose, labelledBy, className, busy = false, children }: ModalDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -28,9 +30,12 @@ export function ModalDialog({ open, onClose, labelledBy, className, children }: 
       ref={ref}
       aria-labelledby={labelledBy}
       onClose={onClose}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
       onClick={(event) => {
         // คลิกที่พื้นหลังมี target เป็นตัว dialog เอง
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !busy) onClose();
       }}
       className={clsx("bg-surface text-primary backdrop:bg-black/60", className)}
     >

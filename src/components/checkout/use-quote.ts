@@ -12,15 +12,21 @@ import type { DraftStore } from "./use-draft";
 interface UseQuoteOptions {
   readonly draft: CheckoutDraft;
   readonly store: DraftStore;
-  /** คูปองที่ถูกปฏิเสธตอนชำระเงิน */
-  readonly initialCouponError: CouponErrorCode | null;
+  /** คูปองที่ถูกปฏิเสธตอนชำระเงิน อาจมาถึงหลังหน้านี้ render ครั้งแรก จึงห้ามใช้เป็นค่าเริ่มต้นของ state */
+  readonly rejectedCoupon: CouponErrorCode | null;
+  readonly onRejectionSeen: () => void;
 }
 
 /** ขอราคาจาก server ให้ตรงกับวิธีชำระและคูปองที่เลือกอยู่เสมอ เลือกใหม่แล้ว request เก่าถูกยกเลิก */
-export function useQuote({ draft, store, initialCouponError }: UseQuoteOptions) {
+export function useQuote({ draft, store, rejectedCoupon, onRejectionSeen }: UseQuoteOptions) {
   /** คูปองที่กำลังลอง จะลงใน draft เมื่อ server ยอมรับแล้วเท่านั้น */
   const [candidate, setCandidate] = useState<string | null>(null);
-  const [couponError, setCouponError] = useState<CouponErrorCode | null>(initialCouponError);
+  const [ownCouponError, setOwnCouponError] = useState<CouponErrorCode | null>(null);
+  const couponError = ownCouponError ?? rejectedCoupon;
+  const clearCouponErrors = () => {
+    setOwnCouponError(null);
+    if (rejectedCoupon) onRejectionSeen();
+  };
   const [failure, setFailure] = useState<{ target: string; error: RequestError } | null>(null);
 
   const { gameSlug, packageId, paymentMethod } = draft;
@@ -52,7 +58,7 @@ export function useQuote({ draft, store, initialCouponError }: UseQuoteOptions) 
           setFailure({ target, error: requestError });
           return;
         }
-        setCouponError(code);
+        setOwnCouponError(code);
         setCandidate(null);
         // คูปองเดิมที่เคยใช้ได้กลับใช้ไม่ได้แล้ว ให้เอาออกแล้วขอราคาใหม่
         store.update((current) =>
@@ -86,18 +92,18 @@ export function useQuote({ draft, store, initialCouponError }: UseQuoteOptions) 
     couponError,
     applying: candidate !== null && loading,
     applyCoupon: (code: string) => {
-      setCouponError(null);
+      clearCouponErrors();
       setFailure(null);
       setCandidate(code);
     },
     removeCoupon: () => {
-      setCouponError(null);
+      clearCouponErrors();
       setCandidate(null);
       store.update((current) => editDraft(current, { couponCode: null }));
     },
     /** ผู้ใช้เริ่มพิมพ์รหัสใหม่ ให้เลิกลองรหัสเดิมที่ส่งไม่สำเร็จ */
     clearCouponError: () => {
-      setCouponError(null);
+      clearCouponErrors();
       if (error) setCandidate(null);
     },
     retry: () => setFailure(null),

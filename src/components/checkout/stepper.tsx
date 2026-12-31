@@ -8,7 +8,7 @@ import { checkoutSteps, type CheckoutStep } from "@/lib/checkout";
 import { useCheckoutText } from "./checkout-text";
 
 interface StepperProps {
-  readonly current: CheckoutStep;
+  readonly current: CheckoutStep | "done";
   readonly state?: "default" | "loading" | "error";
   /** ไม่ส่งมาคือกลับไปแก้ขั้นก่อนหน้าไม่ได้ */
   readonly onSelect?: (step: CheckoutStep) => void;
@@ -17,13 +17,14 @@ interface StepperProps {
 export function Stepper({ current, state = "default", onSelect }: StepperProps) {
   const { locale } = useI18n();
   const { checkout: t } = useCheckoutText();
+  const position = current === "done" ? checkoutSteps.length + 1 : current;
   const labels = { 1: t.step1, 2: t.step2, 3: t.step3 };
 
   return (
     <ol aria-label={t.steps} className="mt-4 grid grid-cols-3 md:mt-6">
       {checkoutSteps.map((step) => {
-        const done = step < current;
-        const active = step === current;
+        const done = step < position;
+        const active = step === position;
         const number = formatNumber(step, locale);
         const content = (
           <>
@@ -33,7 +34,7 @@ export function Stepper({ current, state = "default", onSelect }: StepperProps) 
                 done && "border-brand-primary bg-brand-primary text-inverse group-hover:border-brand-primary-hover group-hover:bg-brand-primary-hover",
                 active && state !== "error" && "border-brand-primary bg-brand-primary-subtle text-brand-primary",
                 active && state === "error" && "border-status-failed-fg bg-status-failed-bg text-status-failed-fg",
-                step > current && "border-default bg-subtle text-muted",
+                step > position && "border-default bg-subtle text-muted",
               )}
             >
               {done && <Check aria-hidden className="size-5" />}
@@ -46,7 +47,7 @@ export function Stepper({ current, state = "default", onSelect }: StepperProps) 
                 "mt-2 px-1 text-center text-caption md:text-small",
                 active ? "font-semibold" : "group-hover:underline group-hover:underline-offset-4",
                 active && state === "error" && "text-status-failed-fg",
-                step > current && "text-muted",
+                step > position && "text-muted",
               )}
             >
               {number}. {labels[step]}
@@ -61,7 +62,7 @@ export function Stepper({ current, state = "default", onSelect }: StepperProps) 
                 aria-hidden
                 className={clsx(
                   "absolute top-5.25 right-[calc(50%+1.875rem)] left-[calc(-50%+1.875rem)] h-0.5",
-                  step <= current ? "bg-brand-primary" : "bg-(--border-default)",
+                  step <= position ? "bg-brand-primary" : "bg-(--border-default)",
                 )}
               />
             )}

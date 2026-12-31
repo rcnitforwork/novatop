@@ -3,14 +3,15 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CheckoutFlow } from "@/components/checkout/checkout-flow";
+import { CheckoutRoot } from "@/components/checkout/checkout-root";
 import { CheckoutSkeleton } from "@/components/checkout/checkout-skeleton";
 import { CheckoutTextProvider } from "@/components/checkout/checkout-text";
-import { CheckoutUnavailable } from "@/components/checkout/checkout-unavailable";
 import { PageError } from "@/components/ui/page-error";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
+import type { CheckoutSelection } from "@/lib/checkout-item";
+import { isOrderId } from "@/lib/order";
 import { loginHref } from "@/lib/safe-redirect";
-import { loadCheckoutSelection } from "@/server/services/page-data";
+import { loadCheckoutSelection, type PageResult } from "@/server/services/page-data";
 import { parseSession, SESSION_COOKIE } from "@/server/session";
 
 type CheckoutPageProps = PageProps<"/[locale]/checkout">;
@@ -41,7 +42,10 @@ async function CheckoutContent({ searchParams }: Pick<CheckoutPageProps, "search
   const session = parseSession(cookieStore.get(SESSION_COOKIE)?.value);
   if (!session) redirect(loginHref(`/${locale}/checkout${toQueryString(params)}`));
 
-  const result = await loadCheckoutSelection(params.game, params.package, locale);
+  // ออเดอร์ที่สร้างแล้วโหลดจากเบราว์เซอร์ จึงไม่ต้องอ่านแพ็กเกจ
+  const result: PageResult<CheckoutSelection> = isOrderId(params.order)
+    ? { ok: true, data: { type: "missing" } }
+    : await loadCheckoutSelection(params.game, params.package, locale);
   if (!result.ok) {
     return (
       <div className="py-10">
@@ -49,19 +53,10 @@ async function CheckoutContent({ searchParams }: Pick<CheckoutPageProps, "search
       </div>
     );
   }
-  const selection = result.data;
   const { checkout, paymentMethod, couponError, orderStatus } = t;
   return (
     <CheckoutTextProvider text={{ checkout, paymentMethod, couponError, orderStatus }}>
-      {selection.type === "available" ? (
-        <CheckoutFlow
-          key={`${selection.item.gameSlug}/${selection.item.packageId}`}
-          accountId={session.userId}
-          item={selection.item}
-        />
-      ) : (
-        <CheckoutUnavailable gameSlug={selection.type === "soldOut" ? selection.gameSlug : undefined} />
-      )}
+      <CheckoutRoot accountId={session.userId} selection={result.data} />
     </CheckoutTextProvider>
   );
 }
