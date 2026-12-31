@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local design exports (do not commit)
+design-ref/
+
+# allow committing env template
+!.env.example
+
+# playwright (for E2E in phase 6)
+/test-results/
+/playwright-report/
