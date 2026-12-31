@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Thai, JetBrains_Mono } from "next/font/google";
-import { notFound } from "next/navigation";
-import { locale as getLocale } from "next/root-params";
+import { OfflineBanner } from "@/components/layout/offline-banner";
+import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
-import { hasLocale, locales } from "@/i18n/config";
+import { I18nProvider, type ClientDictionary } from "@/i18n/client";
+import { locales } from "@/i18n/config";
+import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import "../globals.css";
 
 const plexThai = IBM_Plex_Sans_Thai({
@@ -28,8 +30,11 @@ export function generateStaticParams() {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/[locale]">) {
-  const locale = await getLocale();
-  if (!hasLocale(locale)) notFound();
+  const [locale, dictionary] = await Promise.all([getLocale(), getDictionary()]);
+  const { nav, common, theme, language, platform, category, catalog, game, error } = dictionary;
+  const clientDictionary: ClientDictionary = {
+    nav, common, theme, language, platform, category, catalog, game, error,
+  };
 
   return (
     // next-themes แก้ data-theme และ color-scheme บน <html> ก่อน hydrate
@@ -39,7 +44,19 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <I18nProvider locale={locale} t={clientDictionary}>
+            <a
+              href="#main"
+              className="sr-only rounded-md bg-surface-elevated px-4 py-2 font-semibold focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
+            >
+              {nav.skipToContent}
+            </a>
+            <SiteHeader />
+            <OfflineBanner />
+            {children}
+          </I18nProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

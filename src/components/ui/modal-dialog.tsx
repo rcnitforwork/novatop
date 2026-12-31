@@ -1,0 +1,40 @@
+"use client";
+
+import clsx from "clsx";
+import { useEffect, useRef, type ReactNode } from "react";
+
+interface ModalDialogProps {
+  readonly open: boolean;
+  readonly onClose: () => void;
+  readonly labelledBy: string;
+  readonly className?: string;
+  readonly children: ReactNode;
+}
+
+/** ใช้ <dialog> ของเบราว์เซอร์ ซึ่งกัก focus, ปิดด้วย Esc และคืน focus ให้ปุ่มเดิมอยู่แล้ว */
+export function ModalDialog({ open, onClose, labelledBy, className, children }: ModalDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    // รันตอนปิด และตอนที่ Next ซ่อนหน้านี้ไว้เมื่อเปลี่ยนหน้า
+    return () => dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={labelledBy}
+      onClose={onClose}
+      onClick={(event) => {
+        // คลิกที่พื้นหลังมี target เป็นตัว dialog เอง
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className={clsx("bg-surface text-primary backdrop:bg-black/60", className)}
+    >
+      {open && children}
+    </dialog>
+  );
+}

@@ -233,6 +233,11 @@
     outline-offset: 2px;
   }
 
+  /* หน้าหลังไม่เลื่อนตามเมื่อมี dialog เปิดอยู่ */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

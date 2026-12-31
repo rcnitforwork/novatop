@@ -65,3 +65,20 @@ export function formatDateTime(
   const time = `${get("hour")}:${get("minute")}${seconds}`;
   return `${date} ${time}${locale === "th" ? " น." : ""}`;
 }
+
+const numberFormats: Record<Locale, Intl.NumberFormat> = {
+  th: new Intl.NumberFormat("th-TH"),
+  en: new Intl.NumberFormat("en-US"),
+};
+
+/** 10000 -> "10,000" */
+export function formatNumber(value: number, locale: Locale): string {
+  return numberFormats[locale].format(value);
+}
+
+/** ("แสดง {shown} เกม", { shown: "12" }) -> "แสดง 12 เกม" ตัวแปรที่ไม่ได้ส่งมาจะคงไว้ตามเดิม */
+export function fillTemplate(template: string, values: Readonly<Record<string, string>>): string {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    Object.hasOwn(values, name) ? values[name] : match,
+  );
+}

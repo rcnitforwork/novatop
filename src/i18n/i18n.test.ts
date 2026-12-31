@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { hasLocale } from "./config";
 import { en } from "./dictionaries/en";
 import { th } from "./dictionaries/th";
-import { formatBaht, formatDateTime } from "./format";
+import { fillTemplate, formatBaht, formatDateTime, formatNumber } from "./format";
 import { getLocaleFromPathname, localizePath, stripLocale } from "./routing";
 
 describe("hasLocale", () => {
@@ -92,6 +92,15 @@ describe("formatBaht", () => {
   it.each([0.5, NaN, Infinity, 2 ** 53])("ปฏิเสธ %s", (satang) => {
     expect(() => formatBaht(satang, "th")).toThrow(RangeError);
   });
+});
+
+it("formatNumber คั่นหลักพัน", () => {
+  expect([formatNumber(10000, "th"), formatNumber(32, "en")]).toEqual(["10,000", "32"]);
+});
+
+it("fillTemplate แทนค่าตามชื่อ และคงตัวแปรที่ไม่รู้จักไว้", () => {
+  const values = { shown: "12", total: "$& 32" };
+  expect(fillTemplate("{shown} จาก {total} {toString} {x}", values)).toBe("12 จาก $& 32 {toString} {x}");
 });
 
 describe("formatDateTime", () => {

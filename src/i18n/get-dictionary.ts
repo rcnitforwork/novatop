@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { locale as getLocale } from "next/root-params";
+import { locale as getRootLocale } from "next/root-params";
 import { hasLocale, type Locale } from "./config";
 import type { Dictionary } from "./dictionaries/th";
 
@@ -8,12 +8,19 @@ const loaders: Record<Locale, () => Promise<Dictionary>> = {
   en: () => import("./dictionaries/en").then((module) => module.en),
 };
 
-/**
- * ใช้ได้เฉพาะใน Server Component เพราะอ่าน locale จาก next/root-params
- * Client Component ให้รับข้อความที่ต้องใช้ผ่าน props
- */
-export async function getDictionary(): Promise<Dictionary> {
-  const locale = await getLocale();
+/** ภาษาของหน้านี้จาก URL ใช้ได้เฉพาะใน Server Component เพราะอ่านจาก next/root-params */
+export async function getLocale(): Promise<Locale> {
+  const locale = await getRootLocale();
   if (!hasLocale(locale)) notFound();
+  return locale;
+}
+
+/** Client Component ให้ใช้ useI18n() แทน */
+export async function getDictionary(): Promise<Dictionary> {
+  return loadDictionary(await getLocale());
+}
+
+/** ใช้ในที่ที่ next/root-params ใช้ไม่ได้ เช่น opengraph-image */
+export function loadDictionary(locale: Locale): Promise<Dictionary> {
   return loaders[locale]();
 }
