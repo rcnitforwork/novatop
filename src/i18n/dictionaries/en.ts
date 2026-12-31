@@ -248,6 +248,13 @@ export const en: Dictionary = {
       notFoundBody: "Check the link, or log in with the account you ordered with",
     },
   },
+  orders: {
+    connection: {
+      connecting: "Connecting",
+      live: "Live",
+      reconnecting: "Reconnecting",
+    },
+  },
   meta: {
     checkoutTitle: "Checkout",
     loginTitle: "Log in",

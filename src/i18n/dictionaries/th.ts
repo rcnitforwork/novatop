@@ -238,6 +238,13 @@ export const th = {
       notFoundBody: "ตรวจสอบลิงก์ หรือเข้าสู่ระบบด้วยบัญชีที่ใช้สั่งซื้อ",
     },
   },
+  orders: {
+    connection: {
+      connecting: "กำลังเชื่อมต่อ",
+      live: "เชื่อมต่อสด",
+      reconnecting: "กำลังเชื่อมต่อใหม่",
+    },
+  },
   meta: {
     checkoutTitle: "ชำระเงิน",
     loginTitle: "เข้าสู่ระบบ",
