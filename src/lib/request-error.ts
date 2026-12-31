@@ -5,8 +5,12 @@ import { recordServerTime } from "./server-clock";
 export const errorKinds = ["network", "server", "validation", "rateLimit"] as const;
 export type ErrorKind = (typeof errorKinds)[number];
 
+let lastSerial = 0;
+
 export class RequestError extends Error {
   override readonly name = "RequestError";
+  /** ไม่ซ้ำกันทุกครั้ง ใช้เป็น key เพื่อให้หน้าจอเริ่มนับถอยหลังใหม่แม้เป็น error ชนิดเดิม */
+  readonly serial = (lastSerial += 1);
 
   constructor(
     readonly kind: ErrorKind,

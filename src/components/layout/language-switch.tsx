@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { useI18n } from "@/i18n/client";
 import { locales } from "@/i18n/config";
 import { localizePath } from "@/i18n/routing";
+import { NEXT_PARAM, parseInternalPath } from "@/lib/safe-redirect";
 
 function LanguageLinks({ pathname }: { pathname: string }) {
   const { locale: current, t } = useI18n();
@@ -32,7 +33,11 @@ function LanguageLinks({ pathname }: { pathname: string }) {
               // คงคำค้นหาและตัวกรองไว้ อ่านตอนกดเพื่อให้ Header ยัง prerender ได้
               if (!window.location.search) return;
               event.preventDefault();
-              router.push(`${href}${window.location.search}`);
+              const params = new URLSearchParams(window.location.search);
+              // หน้า Login เก็บหน้าเดิมไว้ใน next ต้องเปลี่ยนภาษาของหน้านั้นด้วย
+              const next = parseInternalPath(params.get(NEXT_PARAM));
+              if (next) params.set(NEXT_PARAM, localizePath(next, locale));
+              router.push(`${href}?${params}`);
             }}
             className={clsx(
               "flex w-10 items-center justify-center rounded-sm text-small font-semibold",
