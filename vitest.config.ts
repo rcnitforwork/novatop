@@ -7,6 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    setupFiles: ["./vitest.setup.ts"],
     // จำกัดไว้ใน src เพื่อไม่ให้ Vitest หยิบไฟล์ของ Playwright ในเฟส 6 มารัน
     include: ["src/**/*.test.ts"],
   },

@@ -28,6 +28,17 @@ export function getRedisConfig(env: NodeJS.ProcessEnv = process.env): RedisConfi
   return parsed.data;
 }
 
+const MIN_SECRET_LENGTH = 32;
+
+/** ใช้เซ็น session และ quote ไม่มีค่าสำรอง เพราะถ้าเดาค่าได้ ใครก็ปลอม session ได้ */
+export function getSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
+  const secret = env.SESSION_SECRET;
+  if (!secret || secret.length < MIN_SECRET_LENGTH) {
+    throw new ConfigError(`SESSION_SECRET must be at least ${MIN_SECRET_LENGTH} characters`);
+  }
+  return secret;
+}
+
 /** บน Serverless แต่ละ request อาจไปคนละ instance จึงเก็บ state ใน memory ไม่ได้ */
 export function isServerless(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME);
