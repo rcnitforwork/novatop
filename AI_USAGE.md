@@ -498,6 +498,6 @@ Step 4 is approved! Let's finish the remaining screens in one final pass using t
 
 ### ผู้พัฒนาตรวจด้วยตัวเอง
 
-ผ่านทั้ง 5 ข้อที่ AI ตรวจแทนไม่ได้: เปิด CSV ใน Microsoft Excel, พิมพ์ใบเสร็จลงกระดาษ A4, Safari บน iPhone, มือถือเครื่องจริง (iPhone 13 Pro Max) และ Screen Reader (Narrator บน Windows 11)
+ผ่านทั้ง 5 ข้อที่ AI ตรวจแทนไม่ได้: เปิด CSV ใน Microsoft Excel บน Windows (ภาษาไทยปกติ และกันสูตรได้), พิมพ์ใบเสร็จลงกระดาษ A4 (หน้าเดียว ไม่มีรหัสเติมเกม), Safari บน iPhone, มือถือเครื่องจริง (iPhone 13 Pro Max) และ Screen Reader (Narrator บน Windows 11)
 
 หัวข้อ "ยังไม่ได้ตรวจ" ในเฟสก่อนหน้าเป็นสถานะ ณ ตอนจบเฟสนั้น

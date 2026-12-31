@@ -97,12 +97,12 @@ npm run dev                  # http://localhost:3000
 
 ผู้พัฒนาตรวจกับอุปกรณ์จริงแล้วผ่านทุกข้อ
 
-| รายการ | ตรวจด้วย |
-|---|---|
-| เปิดไฟล์ CSV ที่ส่งออก | Microsoft Excel |
-| พิมพ์ใบเสร็จลงกระดาษ | กระดาษ A4 |
-| Safari และมือถือเครื่องจริง | iPhone 13 Pro Max |
-| Screen Reader | Narrator บน Windows 11 |
+| รายการ | ตรวจด้วย | ผล |
+|---|---|---|
+| เปิดไฟล์ CSV ที่ส่งออก | Microsoft Excel บน Windows | ภาษาไทยปกติ และกันสูตรได้ |
+| พิมพ์ใบเสร็จลงกระดาษ | กระดาษ A4 | หน้าเดียว ไม่มีรหัสเติมเกม |
+| Safari และมือถือเครื่องจริง | iPhone 13 Pro Max | ผ่าน |
+| Screen Reader | Narrator บน Windows 11 | ผ่าน |
 
 นอกจากนี้ E2E ของ Checkout ผ่านบน Firefox และ WebKit ของ Playwright ส่วน Safari บน macOS และ VoiceOver ไม่ได้ทดสอบ
 
