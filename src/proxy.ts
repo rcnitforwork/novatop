@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale } from "@/i18n/config";
-import { getLocaleFromPathname, localizePath } from "@/i18n/routing";
+import { getLocaleFromPathname, localizePath, stripLocale } from "@/i18n/routing";
+import { findSeedGame } from "@/server/seed/games";
 
 /**
  * path ที่ไม่มี locale จะไปภาษาไทยเสมอ
@@ -8,7 +9,13 @@ import { getLocaleFromPathname, localizePath } from "@/i18n/routing";
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (getLocaleFromPathname(pathname)) return NextResponse.next();
+  const locale = getLocaleFromPathname(pathname);
+  if (locale) {
+    const slug = /^\/games\/([^/]+)\/?$/.exec(stripLocale(pathname))?.[1];
+    if (slug === undefined || findSeedGame(slug)) return NextResponse.next();
+    // หน้าเกมส่ง App Shell พร้อมสถานะ 200 ก่อนรู้ว่าไม่มีเกมนี้ จึงต้องตรวจตรงนี้ให้ได้ 404 จริง
+    return NextResponse.rewrite(new URL(localizePath("/not-found", locale), request.url));
+  }
 
   const url = request.nextUrl.clone();
   url.pathname = localizePath(pathname, defaultLocale);

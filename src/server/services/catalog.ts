@@ -36,7 +36,7 @@ export function applyPriceBumps(price: number, bumps: number): number {
   return result;
 }
 
-function withCurrentPrices(game: Game, bumps: number): Game {
+export function withCurrentPrices(game: Game, bumps: number): Game {
   if (bumps === 0) return game;
   return {
     ...game,

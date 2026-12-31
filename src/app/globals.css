@@ -260,3 +260,31 @@
     padding-block: var(--thai-clip-pad);
   }
 }
+
+@layer components {
+  /* HTML จาก API ที่ sanitize แล้ว มีได้เฉพาะ p, b, i, ul, li, a */
+  .rich-text {
+    overflow-wrap: anywhere;
+
+    > * + * {
+      margin-top: var(--space-3);
+    }
+    b {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    ul {
+      list-style: disc;
+      padding-left: var(--space-5);
+    }
+    a {
+      color: var(--brand-primary);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    /* ข้อความหลัง / อ่านโดย Screen Reader แทนลูกศร */
+    a::after {
+      content: " ↗" / "";
+    }
+  }
+}

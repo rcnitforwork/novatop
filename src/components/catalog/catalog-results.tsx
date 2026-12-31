@@ -1,11 +1,11 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
+import { PageError } from "@/components/ui/page-error";
 import { StateCard } from "@/components/ui/state-card";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { toCatalogParams, type CatalogFilters } from "@/lib/catalog-query";
-import { loadCatalogPage } from "@/server/services/catalog-page";
-import { CatalogError } from "./catalog-error";
+import { loadCatalogPage } from "@/server/services/page-data";
 import { GameCard } from "./game-card";
 import { GameGrid } from "./game-grid";
 
@@ -17,19 +17,11 @@ export async function CatalogResults({ filters }: { filters: CatalogFilters }) {
   const result = await loadCatalogPage(filters, locale);
 
   if (!result.ok) {
-    const { kind, code, retryAfterSeconds } = result;
     // key ใหม่ทุกครั้ง เพื่อให้นับถอยหลังใหม่เมื่อลองอีกครั้งแล้วยังไม่ผ่าน
-    return (
-      <CatalogError
-        key={crypto.randomUUID()}
-        kind={kind}
-        code={code}
-        retryAfterSeconds={retryAfterSeconds}
-      />
-    );
+    return <PageError key={crypto.randomUUID()} error={result.error} />;
   }
 
-  const { items, total, nextCursor } = result.list;
+  const { items, total, nextCursor } = result.data;
   if (items.length === 0) {
     return (
       <div role="status" className="md:mt-12">
