@@ -143,6 +143,7 @@ Design tokens, theme, i18n, `pricing.ts`, `state-machine.ts`, Unit Test, `AI_USA
 | POST | `/api/quote` | ราคาแยกรายการ, `quoteId`, `expiresAt` (อายุ 5 นาที) |
 | POST | `/api/orders` | Header `Idempotency-Key`; key เดิมคืนออเดอร์เดิม; `409 PRICE_CHANGED` |
 | GET | `/api/orders` | `status[], q, from, to, sort, page, limit` (ต้อง Login; `q` ค้นเฉพาะ Order ID) |
+| GET | `/api/orders/summary` | เพิ่มจากโจทย์: กราฟ 30 วัน (ยอดเงินนับเฉพาะ `COMPLETED`) |
 | GET | `/api/orders/:id` | |
 | POST | `/api/orders/:id/cancel` | `409` ถ้าสถานะเปลี่ยนไปแล้ว |
 | POST | `/api/orders/:id/simulate-payment` | เพิ่มจากโจทย์: จำลองการสแกน PromptPay |
