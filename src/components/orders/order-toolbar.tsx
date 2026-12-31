@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { Calendar, ChevronDown, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { startTransition, useEffect, useId, useOptimistic, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { Dropdown } from "@/components/ui/dropdown";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -22,9 +22,12 @@ import { orderStatuses, type OrderStatus } from "@/lib/state-machine";
 import { OrderSearch } from "./order-search";
 import { useOrdersText } from "./orders-text";
 
+/** แบบฟังก์ชันจะได้ค่าล่าสุดจาก URL ใช้เมื่อค่าใหม่ขึ้นกับค่าเดิม */
+export type OrderFilterChange = Partial<OrderFilters> | ((current: OrderFilters) => Partial<OrderFilters>);
+
 interface OrderToolbarProps {
   readonly filters: OrderFilters;
-  readonly onChange: (change: Partial<OrderFilters>, mode?: "push" | "replace") => void;
+  readonly onChange: (change: OrderFilterChange, mode?: "push" | "replace") => void;
 }
 
 const selectBoxClass =
@@ -36,17 +39,22 @@ export function OrderToolbar({ filters, onChange }: OrderToolbarProps) {
   const { filter } = orders;
   const [sheetOpen, setSheetOpen] = useState(false);
   const sheetTitleId = useId();
-  const { status, from, to, q } = filters;
+  const { from, to, q } = filters;
+  // ช่องติ๊กต้องเปลี่ยนทันทีที่กด บนเครื่องช้าค่าจาก URL จะตามมาทีหลัง
+  const [status, setStatus] = useOptimistic(filters.status);
+
+  const toggleStatus = (item: OrderStatus) =>
+    startTransition(() => {
+      setStatus((current) => toggle(current, item, orderStatuses));
+      onChange((current) => ({ status: toggle(current.status, item, orderStatuses) }));
+    });
 
   const clear = () => onChange({ ...emptyOrderFilters, sort: filters.sort });
   const dateRange = describeRange(from, to, filter);
   const count = status.length + (dateRange ? 1 : 0);
 
   const statusOptions = (
-    <StatusOptions
-      selected={status}
-      onToggle={(item) => onChange({ status: toggle(status, item, orderStatuses) })}
-    />
+    <StatusOptions selected={status} onToggle={toggleStatus} />
   );
   const dateFields = <DateFields from={from} to={to} onChange={onChange} />;
 

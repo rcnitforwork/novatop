@@ -50,6 +50,33 @@ test("ตาราง 10,000 แถว: กรอง ค้นหา เรี�
   await expect(row(page, COMPLETED_ORDER)).toContainText(/\d{2}\*{4}\d{2}/);
 });
 
+test("ติ๊กสองสถานะติดกันบนเครื่องช้า ช่องติ๊กเปลี่ยนทันทีและค่าไม่หาย", async ({ page }) => {
+  await login(page);
+  await page.goto("/th/orders");
+  await expect(page.getByRole("table", { name: t.table })).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+
+  await page.getByRole("button", { name: t.filter.allStatuses }).click();
+  const failed = page.getByRole("checkbox", { name: statusLabel.FAILED });
+  const refunded = page.getByRole("checkbox", { name: statusLabel.REFUNDED });
+  await expect(refunded).toBeVisible();
+  // ยิงติดกันในรอบเดียว ก่อนที่หน้าจอจะได้ค่าใหม่จาก URL
+  const second = await refunded.elementHandle();
+  await failed.evaluate((first: HTMLInputElement, other) => {
+    first.click();
+    (other as HTMLInputElement).click();
+  }, second);
+  await expect(page).toHaveURL(/status=FAILED&status=REFUNDED/);
+  await expect(failed).toBeChecked();
+  await expect(refunded).toBeChecked();
+
+  // check() จะ error ถ้าช่องติ๊กไม่เปลี่ยนทันทีหลังคลิก
+  await failed.uncheck();
+  await refunded.uncheck();
+  await expect(page).not.toHaveURL(/status=/);
+});
+
 test("SSE อัปเดตสถานะและประกาศให้ Screen Reader แต่ไม่รับการเปลี่ยนที่ผิดกฎ", async ({ page }) => {
   const warnings: string[] = [];
   page.on("console", (message) => {
