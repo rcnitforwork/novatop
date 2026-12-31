@@ -9,6 +9,8 @@ import { simulateActivity } from "./order-simulation";
 const RETRY_MS = 2_000;
 const HEARTBEAT_MS = 15_000;
 const SIMULATE_EVERY_MS = 15_000;
+/** เดินสถานะที่ครบกำหนดและจำลองทุกกี่รอบ รอบอื่นอ่านเฉพาะ event เพื่อประหยัดโควตาของ Redis */
+const MAINTENANCE_EVERY_POLLS = 3;
 const DUPLICATE_RATE = 0.15;
 const SWAP_RATE = 0.4;
 /** Chaos Mode: สัดส่วนของการเชื่อมต่อที่ถูกตัดเร็วกว่าปกติ เท่ากับ 15% + 5% ของ request ทั่วไป */
@@ -121,8 +123,13 @@ export async function* streamOrderEvents({
     let { cursor } = opened;
     yield `id: ${cursor}\nevent: ${opened.missedEvents ? "resync" : "ready"}\ndata: {}\n\n`;
 
-    while (!signal.aborted && performance.now() < endsAt) {
-      const batch = await store.readEvents(cursor, Date.now(), SIMULATE_EVERY_MS);
+    for (let poll = 0; !signal.aborted && performance.now() < endsAt; poll += 1) {
+      const isMaintenance = poll % MAINTENANCE_EVERY_POLLS === 0;
+      const batch = await store.readEvents(
+        cursor,
+        Date.now(),
+        isMaintenance ? SIMULATE_EVERY_MS : null,
+      );
       if (batch.cursor !== cursor) {
         cursor = batch.cursor;
         const visible = batch.events.filter(

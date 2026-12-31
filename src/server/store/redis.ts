@@ -61,7 +61,7 @@ end
 return 'updated'
 `;
 
-/** รวมทุกอย่างที่ SSE ต้องอ่านในหนึ่งรอบไว้ในคำสั่งเดียว เพื่อประหยัดโควตา */
+/** รวมทุกอย่างที่ SSE ต้องอ่านในหนึ่งรอบไว้ใน request เดียว ARGV[3] ว่างคืออ่านเฉพาะ event */
 const READ_EVENTS = `
 local cursor = ARGV[1]
 local payloads = {}
@@ -69,6 +69,7 @@ for _, entry in ipairs(redis.call('XRANGE', KEYS[1], '(' .. cursor, '+', 'COUNT'
   cursor = entry[1]
   payloads[#payloads + 1] = entry[2][2]
 end
+if ARGV[3] == '' then return {cursor, payloads, {}, 0} end
 local due = redis.call('ZRANGEBYSCORE', KEYS[2], '-inf', ARGV[2], 'LIMIT', 0, ARGV[5])
 local simulate = 0
 if redis.call('SET', KEYS[3], '1', 'NX', 'PX', ARGV[3]) then simulate = 1 end
@@ -238,7 +239,7 @@ export function createRedisStore(config: RedisConfig, prefix: string): MockStore
         [
           cursor,
           String(now),
-          String(simulateEveryMs),
+          simulateEveryMs === null ? "" : String(simulateEveryMs),
           String(EVENT_BATCH_SIZE),
           String(DUE_BATCH_SIZE),
         ],

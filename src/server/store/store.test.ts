@@ -194,6 +194,15 @@ function storeContract(createSubject: () => MockStore) {
     });
   });
 
+  it("event: โหมดอ่านอย่างเดียวได้ event แต่ไม่แตะออเดอร์ที่ครบกำหนดและไม่จองรอบจำลอง", async () => {
+    await store.createOrder(createInput({ order: newOrder("user-a", 1) }));
+    const light = await store.readEvents(EMPTY_CURSOR, 10, null);
+    expect(light).toMatchObject({ dueOrderIds: [], shouldSimulate: false });
+    expect(light.events).toHaveLength(1);
+    const full = await store.readEvents(EMPTY_CURSOR, 10, HOUR_MS);
+    expect([full.dueOrderIds.length, full.shouldSimulate]).toEqual([1, true]);
+  });
+
   it("event: คำสั่งที่ไม่สำเร็จไม่ทิ้ง event ไว้", async () => {
     const paid = changeTo(seedOrder(), "PAID");
     await store.updateOrder(paid);

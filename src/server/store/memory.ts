@@ -153,6 +153,12 @@ export function createMemoryStore(): MockStore {
       const entries = state.stream
         .filter((entry) => isAfter(entry.id, cursor))
         .slice(0, EVENT_BATCH_SIZE);
+      const page = {
+        cursor: entries.at(-1)?.id ?? cursor,
+        events: entries.map((entry): StreamEvent => JSON.parse(entry.json)),
+      };
+      if (simulateEveryMs === null) return { ...page, dueOrderIds: [], shouldSimulate: false };
+
       const dueOrderIds = [...state.due]
         .filter(([, dueAt]) => dueAt <= now)
         .sort(([, a], [, b]) => a - b)
@@ -161,12 +167,7 @@ export function createMemoryStore(): MockStore {
       const shouldSimulate = Date.now() >= state.simulateAfter;
       if (shouldSimulate) state.simulateAfter = Date.now() + simulateEveryMs;
 
-      return {
-        cursor: entries.at(-1)?.id ?? cursor,
-        events: entries.map((entry): StreamEvent => JSON.parse(entry.json)),
-        dueOrderIds,
-        shouldSimulate,
-      };
+      return { ...page, dueOrderIds, shouldSimulate };
     },
 
     async startOtp(userKey, ttlSeconds, cooldownSeconds) {

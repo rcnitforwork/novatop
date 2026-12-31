@@ -105,7 +105,11 @@ export interface MockStore {
 
   /** lastEventId เป็น null คือเริ่มฟังจากปัจจุบัน */
   openEvents(lastEventId: string | null): Promise<EventCursor>;
-  readEvents(cursor: string, now: number, simulateEveryMs: number): Promise<EventBatch>;
+  /**
+   * simulateEveryMs เป็น null คืออ่านเฉพาะ event ไม่ดูออเดอร์ที่ครบกำหนดและไม่จำลอง
+   * เพราะ Upstash นับทุกคำสั่งใน Lua แยกกัน (อ่าน event อย่างเดียว 2 คำสั่ง, ครบทุกอย่าง 4 คำสั่ง)
+   */
+  readEvents(cursor: string, now: number, simulateEveryMs: number | null): Promise<EventBatch>;
 
   startOtp(userKey: string, ttlSeconds: number, cooldownSeconds: number): Promise<OtpStartResult>;
   attemptOtp(userKey: string, isCorrect: boolean, maxAttempts: number): Promise<OtpAttemptResult>;
