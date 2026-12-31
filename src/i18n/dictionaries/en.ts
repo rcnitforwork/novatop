@@ -382,6 +382,13 @@ export const en: Dictionary = {
       info: "Order information",
       payment: "Payment details",
       method: "Payment method",
+      print: "Print receipt",
+      receipt: {
+        title: "Receipt",
+        orderedAt: "Ordered at",
+        paidAt: "Paid at",
+        note: "Issued by the NovaTop demo. This is not a tax invoice and no real money was charged",
+      },
       payTitle: "Pay with PromptPay",
       status: {
         waiting: { title: "Waiting for payment", body: "Pay before {time}, or the order will expire" },

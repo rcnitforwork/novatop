@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, SearchX } from "lucide-react";
+import { Printer, RefreshCw, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
@@ -37,6 +37,7 @@ import { ConnectionBadge } from "./connection-badge";
 import { LoginRequired } from "./login-required";
 import { Notice } from "./notice";
 import { OrderDetailSkeleton } from "./order-detail-skeleton";
+import { OrderReceipt } from "./order-receipt";
 import { OrderTimeline } from "./order-timeline";
 import { useOrdersText, type OrdersText } from "./orders-text";
 import { useCancelNotice } from "./use-cancel-notice";
@@ -175,6 +176,7 @@ function OrderScreen({ order, view, tracker, connection }: OrderScreenProps) {
 
   return (
     <>
+      <OrderReceipt order={order} />
       {view.error && (
         <div
           key={view.error.serial}
@@ -188,7 +190,7 @@ function OrderScreen({ order, view, tracker, connection }: OrderScreenProps) {
           <RetryButton onRetry={tracker.refresh} waitSeconds={view.error.retryAfterSeconds} />
         </div>
       )}
-      <section className={`${cardClass} mt-4 md:mt-6`}>
+      <section className={`${cardClass} mt-4 md:mt-6 print:hidden`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StatusBadge status={status} label={orderStatus[status]} />
           {connection && <ConnectionBadge state={connection} />}
@@ -222,7 +224,7 @@ function OrderScreen({ order, view, tracker, connection }: OrderScreenProps) {
               </p>
             </div>
           </div>
-          <div className="flex flex-col gap-3 empty:hidden md:max-w-90 md:shrink-0 md:items-end print:hidden">
+          <div className="flex flex-col gap-3 empty:hidden md:max-w-90 md:shrink-0 md:items-end">
             {canCancel(status) && (
               <div className="flex flex-col gap-3 md:flex-row">
                 {waiting && !timeIsUp && (
@@ -251,6 +253,12 @@ function OrderScreen({ order, view, tracker, connection }: OrderScreenProps) {
                 </button>
               </div>
             )}
+            {status === "COMPLETED" && (
+              <button type="button" onClick={() => window.print()} className={buttonClass("secondary", "md", "whitespace-nowrap")}>
+                <Printer aria-hidden className="size-5" />
+                {t.print}
+              </button>
+            )}
             {restartLabel && (
               <>
                 <Link
@@ -271,7 +279,7 @@ function OrderScreen({ order, view, tracker, connection }: OrderScreenProps) {
         </div>
       </section>
 
-      <div className="mt-5 grid gap-5 pb-8 md:mt-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="mt-5 grid gap-5 pb-8 print:hidden md:mt-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="min-w-0 space-y-5 md:space-y-6">
           {order.topupCode && (
             <section className={cardClass}>
@@ -284,7 +292,7 @@ function OrderScreen({ order, view, tracker, connection }: OrderScreenProps) {
             <OrderTimeline history={order.history} />
           </section>
           {waiting && !timeIsUp && (
-            <section aria-labelledby="pay-title" className="print:hidden">
+            <section aria-labelledby="pay-title">
               <h2 id="pay-title" ref={payRef} tabIndex={-1} className="mb-3 w-fit rounded-sm text-h3 font-semibold">
                 {t.payTitle}
               </h2>

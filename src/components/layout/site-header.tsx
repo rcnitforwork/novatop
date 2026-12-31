@@ -30,7 +30,7 @@ export async function SiteHeader() {
   const [locale, t] = await Promise.all([getLocale(), getDictionary()]);
 
   return (
-    <header className="border-b border-default bg-surface">
+    <header className="border-b border-default bg-surface print:hidden">
       <div className="mx-auto flex h-16 max-w-308 items-center px-4 md:h-18">
         <Link href={`/${locale}`} className="rounded-md">
           <Logo />

@@ -10,7 +10,7 @@ export function OfflineBanner() {
 
   return (
     // กล่องต้องอยู่ในหน้าตั้งแต่แรก Screen Reader จึงจะอ่านข้อความที่เพิ่มเข้ามา
-    <div role="status" aria-live="polite">
+    <div role="status" aria-live="polite" className="print:hidden">
       {!online && (
         <p className="flex min-h-12 items-center justify-center gap-2 bg-status-pending-bg px-4 text-small font-medium text-status-pending-fg">
           <WifiOff aria-hidden className="size-5" />

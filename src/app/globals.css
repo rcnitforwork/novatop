@@ -52,52 +52,54 @@
   --ring-focus: #1F47D1;
 }
 
-/* ---------- Design tokens: Dark ---------- */
-[data-theme="dark"] {
-  color-scheme: dark;
+/* ---------- Design tokens: Dark (เฉพาะบนจอ กระดาษใช้ Light เสมอ) ---------- */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
 
-  /* Surfaces */
-  --bg-canvas: #0B0F1A;
-  --bg-surface: #131927;
-  --bg-surface-elevated: #1C2435;
-  --bg-subtle: #222B3E;
+    /* Surfaces */
+    --bg-canvas: #0B0F1A;
+    --bg-surface: #131927;
+    --bg-surface-elevated: #1C2435;
+    --bg-subtle: #222B3E;
 
-  /* Text */
-  --text-primary: #F2F5FA;
-  --text-secondary: #C3CCDB;
-  --text-muted: #9CA8BD;
-  --text-inverse: #0B0F1A;
+    /* Text */
+    --text-primary: #F2F5FA;
+    --text-secondary: #C3CCDB;
+    --text-muted: #9CA8BD;
+    --text-inverse: #0B0F1A;
 
-  /* Borders */
-  --border-default: #2E394F;
-  --border-strong: #75829B;
-  --border-focus: #8FAAFF;
+    /* Borders */
+    --border-default: #2E394F;
+    --border-strong: #75829B;
+    --border-focus: #8FAAFF;
 
-  /* Brand */
-  --brand-primary: #8FAAFF;
-  --brand-primary-hover: #B3C5FF;
-  --brand-primary-subtle: #1B2850;
+    /* Brand */
+    --brand-primary: #8FAAFF;
+    --brand-primary-hover: #B3C5FF;
+    --brand-primary-subtle: #1B2850;
 
-  /* Order status */
-  --status-pending-bg: #3A2A08;
-  --status-pending-fg: #FFCF66;
-  --status-paid-bg: #0A3338;
-  --status-paid-fg: #6FDDE0;
-  --status-processing-bg: #1A2A5C;
-  --status-processing-fg: #A9BFFF;
-  --status-completed-bg: #0F3620;
-  --status-completed-fg: #7CE0A0;
-  --status-failed-bg: #471715;
-  --status-failed-fg: #FFB0A8;
-  --status-expired-bg: #33281F;
-  --status-expired-fg: #DDBFA3;
-  --status-cancelled-bg: #2A3243;
-  --status-cancelled-fg: #C0CADB;
-  --status-refunded-bg: #401537;
-  --status-refunded-fg: #F5A8DD;
+    /* Order status */
+    --status-pending-bg: #3A2A08;
+    --status-pending-fg: #FFCF66;
+    --status-paid-bg: #0A3338;
+    --status-paid-fg: #6FDDE0;
+    --status-processing-bg: #1A2A5C;
+    --status-processing-fg: #A9BFFF;
+    --status-completed-bg: #0F3620;
+    --status-completed-fg: #7CE0A0;
+    --status-failed-bg: #471715;
+    --status-failed-fg: #FFB0A8;
+    --status-expired-bg: #33281F;
+    --status-expired-fg: #DDBFA3;
+    --status-cancelled-bg: #2A3243;
+    --status-cancelled-fg: #C0CADB;
+    --status-refunded-bg: #401537;
+    --status-refunded-fg: #F5A8DD;
 
-  /* Focus ring */
-  --ring-focus: #FFD24A;
+    /* Focus ring */
+    --ring-focus: #FFD24A;
+  }
 }
 
 /* ---------- Design tokens: ใช้ร่วมกันทั้งสองธีม ---------- */
@@ -221,6 +223,22 @@
   --radius-lg: 14px;
   --radius-xl: 20px;
   --radius-full: 9999px;
+}
+
+/* พิมพ์ใบเสร็จของ Order Detail */
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  /* next-themes ใส่ color-scheme ไว้ใน style ของ <html> */
+  html {
+    color-scheme: light !important;
+  }
+  body {
+    background: none;
+    font-size: 11pt;
+  }
 }
 
 @layer base {
