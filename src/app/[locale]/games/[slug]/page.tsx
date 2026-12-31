@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -6,12 +7,19 @@ import { Breadcrumbs } from "@/components/game/breadcrumbs";
 import { GameSkeleton, PackagePurchaseSkeleton } from "@/components/game/game-skeleton";
 import { gameGridClass } from "@/components/game/layout";
 import { PackagePurchase } from "@/components/game/package-purchase";
+import { JsonLd } from "@/components/seo/json-ld";
 import { PageError } from "@/components/ui/page-error";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/th";
+import { fillTemplate } from "@/i18n/format";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { catalogHref, emptyFilters } from "@/lib/catalog-query";
 import type { Game } from "@/lib/game";
+import { getSiteUrl } from "@/server/env";
 import { sanitizeDescription } from "@/server/sanitize-html";
 import { findSeedGame, seedGames } from "@/server/seed/games";
+import { breadcrumbJsonLd, productJsonLd } from "@/server/seo/json-ld";
+import { pageMetadata } from "@/server/seo/metadata";
 import { loadGamePackages } from "@/server/services/page-data";
 
 type GamePageProps = PageProps<"/[locale]/games/[slug]">;
@@ -20,10 +28,30 @@ export function generateStaticParams() {
   return seedGames.map(({ slug }) => ({ slug }));
 }
 
+function describeGame(game: Game, locale: Locale, { meta }: Dictionary): string {
+  return fillTemplate(meta.gameDescription, { name: game.name[locale], tagline: game.tagline[locale] });
+}
+
+export async function generateMetadata({ params }: GamePageProps): Promise<Metadata> {
+  const [{ slug }, locale, t] = await Promise.all([params, getLocale(), getDictionary()]);
+  const game = findSeedGame(slug);
+  if (!game) return {};
+  return pageMetadata({
+    locale,
+    path: `/games/${slug}`,
+    title: fillTemplate(t.meta.gameTitle, { name: game.name[locale] }),
+    description: describeGame(game, locale, t),
+  });
+}
+
 /** ราคาอ่านใหม่ทุก request เพราะ bump-prices เปลี่ยนได้ตลอด และราคาเก่าทำให้ผู้ใช้เข้าใจผิด */
 async function CurrentPackages({ game }: { game: Game }) {
   await connection();
-  const [locale, result] = await Promise.all([getLocale(), loadGamePackages(game.slug)]);
+  const [locale, t, result] = await Promise.all([
+    getLocale(),
+    getDictionary(),
+    loadGamePackages(game.slug),
+  ]);
   if (!result.ok) {
     return (
       <div className="py-10 md:py-0">
@@ -31,7 +59,21 @@ async function CurrentPackages({ game }: { game: Game }) {
       </div>
     );
   }
-  return <PackagePurchase slug={game.slug} gameName={game.name[locale]} packages={result.data} />;
+  const packages = result.data;
+  return (
+    <>
+      <JsonLd
+        data={productJsonLd({
+          game,
+          packages,
+          description: describeGame(game, locale, t),
+          locale,
+          siteUrl: getSiteUrl(),
+        })}
+      />
+      <PackagePurchase slug={game.slug} gameName={game.name[locale]} packages={packages} />
+    </>
+  );
 }
 
 async function GameContent({ params }: Pick<GamePageProps, "params">) {
@@ -51,6 +93,7 @@ async function GameContent({ params }: Pick<GamePageProps, "params">) {
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd(crumbs, getSiteUrl())} />
       <Breadcrumbs label={t.game.breadcrumb} crumbs={crumbs} />
       <div className="-mx-4 mt-3 md:mx-0 md:mt-7">
         <Image

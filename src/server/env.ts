@@ -48,3 +48,19 @@ export function getDevReviewKey(env: NodeJS.ProcessEnv = process.env): string | 
 export function isServerless(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME);
 }
+
+/**
+ * URL หลักของเว็บ ใช้กับ canonical, sitemap และ Open Graph ไม่มี / ต่อท้าย
+ * บน Vercel ใช้โดเมนของ Production เสมอ ทำให้ canonical ของ Preview ชี้ไปที่ Production ด้วย
+ */
+export function getSiteUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const vercelHost = env.VERCEL_PROJECT_PRODUCTION_URL;
+  const value = env.SITE_URL || (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
+  const parsed = z.url({ protocol: /^https?$/ }).safeParse(value);
+  if (!parsed.success) throw new ConfigError("SITE_URL must be a full http(s) URL");
+  return new URL(parsed.data).origin;
+}
+
+export function isPreviewDeployment(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.VERCEL_ENV === "preview";
+}

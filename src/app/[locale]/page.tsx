@@ -1,11 +1,22 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CatalogBrowser } from "@/components/catalog/catalog-browser";
 import { CatalogResults } from "@/components/catalog/catalog-results";
 import { CatalogSkeleton, GameGridSkeleton } from "@/components/catalog/catalog-skeleton";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { parseCatalogFilters } from "@/lib/catalog-query";
+import { pageMetadata, SITE_NAME } from "@/server/seo/metadata";
 
 type CatalogPageProps = PageProps<"/[locale]">;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [locale, { meta }] = await Promise.all([getLocale(), getDictionary()]);
+  return {
+    ...pageMetadata({ locale, path: "/", title: meta.homeTitle, description: meta.homeDescription }),
+    // template ของ layout ไม่มีผลกับหน้าที่อยู่ segment เดียวกัน
+    title: { absolute: `${meta.homeTitle} | ${SITE_NAME}` },
+  };
+}
 
 async function CatalogContent({ searchParams }: Pick<CatalogPageProps, "searchParams">) {
   const [params, t] = await Promise.all([searchParams, getDictionary()]);

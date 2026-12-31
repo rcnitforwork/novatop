@@ -98,7 +98,7 @@ export const th = {
     homeDescription:
       "เลือกเกมจากกว่า 30 เกมบน Mobile, PC และ Console ดูราคาแพ็กเกจ แล้วติดตามสถานะการเติมได้จนเสร็จ",
     gameTitle: "เติม {name}",
-    gameDescription: "{name} {tagline} ดูแพ็กเกจและราคาเติมเกม เริ่มต้น {price}",
+    gameDescription: "{name} {tagline} ดูแพ็กเกจและราคาเติมเกมล่าสุด",
   },
   orderStatus: {
     PENDING_PAYMENT: "รอชำระเงิน",

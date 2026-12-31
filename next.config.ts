@@ -22,6 +22,8 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // fontkit อ่านไฟล์ข้อมูลของตัวเองตอน import จึง bundle ไม่ได้
+  serverExternalPackages: ["fontkit"],
   turbopack: {
     rules: {
       "*.css": {

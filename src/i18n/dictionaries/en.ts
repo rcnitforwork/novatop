@@ -100,7 +100,7 @@ export const en: Dictionary = {
     homeDescription:
       "Choose from over 30 games on Mobile, PC and Console, compare package prices, and track your top-up until it is done.",
     gameTitle: "Top up {name}",
-    gameDescription: "{name} {tagline}. See top-up packages and prices, starting from {price}",
+    gameDescription: "{name} {tagline}. See the latest top-up packages and prices",
   },
   orderStatus: {
     PENDING_PAYMENT: "Pending payment",

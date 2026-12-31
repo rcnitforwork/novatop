@@ -6,6 +6,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { I18nProvider, type ClientDictionary } from "@/i18n/client";
 import { locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
+import { getSiteUrl } from "@/server/env";
+import { SITE_NAME } from "@/server/seo/metadata";
 import "../globals.css";
 
 const plexThai = IBM_Plex_Sans_Thai({
@@ -21,9 +23,12 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "NovaTop",
-};
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(getSiteUrl()),
+    title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  };
+}
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
