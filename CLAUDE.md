@@ -142,9 +142,10 @@ Design tokens, theme, i18n, `pricing.ts`, `state-machine.ts`, Unit Test, `AI_USA
 | POST | `/api/player/verify` | `200 {nickname}` / `404` / `422` |
 | POST | `/api/quote` | ราคาแยกรายการ, `quoteId`, `expiresAt` (อายุ 5 นาที) |
 | POST | `/api/orders` | Header `Idempotency-Key`; key เดิมคืนออเดอร์เดิม; `409 PRICE_CHANGED` |
-| GET | `/api/orders` | `status[], q, from, to, sort, page/cursor` (ต้อง Login) |
+| GET | `/api/orders` | `status[], q, from, to, sort, page, limit` (ต้อง Login; `q` ค้นเฉพาะ Order ID) |
 | GET | `/api/orders/:id` | |
 | POST | `/api/orders/:id/cancel` | `409` ถ้าสถานะเปลี่ยนไปแล้ว |
+| POST | `/api/orders/:id/simulate-payment` | เพิ่มจากโจทย์: จำลองการสแกน PromptPay |
 | GET | `/api/orders/stream` | SSE ตามข้อ 3.3 |
 | POST | `/api/auth/otp/request`, `/api/auth/otp/verify`, `/api/auth/logout` | session ใน cookie `httpOnly` |
 
@@ -153,6 +154,11 @@ Design tokens, theme, i18n, `pricing.ts`, `state-machine.ts`, Unit Test, `AI_USA
   - `GET /api/__dev/chaos?on=1&key=...` — 15% ตอบ `500` และ 5% ตอบ `429` พร้อม `Retry-After`
   - `POST /api/__dev/bump-prices?key=...` — ขึ้นราคาทุกแพ็กเกจ 5%
   - `POST /api/__dev/set-status?id=<orderId>&status=<STATUS>&key=...` — เปลี่ยนสถานะแล้วส่ง SSE ทันทีด้วย `seq` ถัดไป **โดยไม่ตรวจ State Machine ฝั่ง server** และตอบกลับ event ที่ส่ง
+  - `POST /api/__dev/reset?key=...` — เพิ่มจากโจทย์: ล้าง state กลับเป็น seed
+- env ที่ต้องมีบน Vercel: `DEV_REVIEW_KEY`, `SESSION_SECRET` (อย่างน้อย 32 ตัวอักษร), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (ในเครื่องไม่ตั้ง Redis จะใช้ memory)
+- ทุก endpoint ใน `/api/orders` ต้อง Login; ข้อผิดพลาดใช้รูปแบบ `{ error: { code, message, details? } }` และหน้าจอเลือกข้อความจาก `code`
+- `/api/orders/stream` ไม่ตอบ `500`/`429` จาก Chaos Mode แต่ตัดการเชื่อมต่อก่อนเวลาแทน เพราะ `EventSource` ไม่ต่อใหม่ถ้าไม่ได้ `200`
+- รายละเอียดการเก็บ state และข้อจำกัดอยู่ใน `ARCHITECTURE.md`
 - ⚠️ path มีขีดล่าง **สองตัว** (`__dev`) ตามโจทย์ แต่ Next.js ไม่ route โฟลเดอร์ที่ขึ้นต้นด้วย `_` ต้องตั้งชื่อโฟลเดอร์เป็น `src/app/api/%5F%5Fdev/`
 - Seed:
   - เกมไม่น้อยกว่า 30 เกม และมีชื่อไทยยาวมากอย่างน้อย 1 เกม
