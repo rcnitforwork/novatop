@@ -24,6 +24,7 @@ import { focusOrderRow } from "./order-row";
 import { OrderToolbar } from "./order-toolbar";
 import { OrdersHeading } from "./orders-heading";
 import { Notice } from "./notice";
+import { StatsSection } from "./stats-section";
 import { useCancelNotice } from "./use-cancel-notice";
 import { useOrderStream } from "./use-order-stream";
 
@@ -101,6 +102,7 @@ export function OrderCenter() {
   return (
     <>
       <OrdersHeading connection={connection} />
+      <StatsSection />
       <OrderToolbar filters={filters} onChange={change} />
       <ExportBar
         key={scope}

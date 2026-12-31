@@ -121,7 +121,7 @@ function compareValues(a: string | number, b: string | number): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-async function allOrdersOf(session: Session): Promise<StoredOrder[]> {
+export async function allOrdersOf(session: Session): Promise<StoredOrder[]> {
   const stored = await Promise.all((await getStore().listOrders(session.userId)).map(settle));
   const changed = new Set(stored.map((order) => order.id));
   return [...stored, ...getSeedOrders().filter((order) => !changed.has(order.id))];

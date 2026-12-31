@@ -81,6 +81,16 @@ export function formatNumber(value: number, locale: Locale): string {
   return numberFormats[locale].format(value);
 }
 
+const percentFormats: Record<Locale, Intl.NumberFormat> = {
+  th: new Intl.NumberFormat("th-TH", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+  en: new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+};
+
+/** 0.6717 -> "67.2%" */
+export function formatPercent(ratio: number, locale: Locale): string {
+  return percentFormats[locale].format(ratio);
+}
+
 const twoDigits = new Intl.NumberFormat("en-US", { minimumIntegerDigits: 2 });
 
 /** 899 -> "14:59" */

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { OrderDetail, OrderList, OrderSummary } from "./order";
+import type { OrderStats } from "./order-stats";
 import { paymentMethods, type PriceBreakdown } from "./pricing";
 import type { Quote } from "./quote";
 import { orderStatuses, type OrderEvent } from "./state-machine";
@@ -50,6 +51,16 @@ export const orderListSchema: z.ZodType<OrderList> = z.object({
   page: z.number().int().positive(),
   limit: z.number().int().positive(),
   pageCount: z.number().int().nonnegative(),
+});
+
+export const orderStatsSchema: z.ZodType<OrderStats> = z.object({
+  from: z.iso.date(),
+  to: z.iso.date(),
+  timeZone: z.literal("Asia/Bangkok"),
+  days: z.array(z.object({ date: z.iso.date(), total: satang, count: z.number().int().nonnegative() })),
+  completedTotal: satang,
+  statuses: z.array(z.object({ status: z.enum(orderStatuses), count: z.number().int().nonnegative() })),
+  orderCount: z.number().int().nonnegative(),
 });
 
 export const orderEventSchema: z.ZodType<OrderEvent> = z.object({

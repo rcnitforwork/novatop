@@ -31,7 +31,8 @@ export function OrderCenterSkeleton({ title, label }: { title: string; label: st
   return (
     <>
       <h1 className="text-h2 font-bold md:text-h1">{title}</h1>
-      <div className="mt-5 flex flex-col gap-3 md:mt-6 md:flex-row">
+      <div className="mt-4 h-11 md:mt-5" />
+      <div className="mt-3 flex flex-col gap-3 md:flex-row">
         <Skeleton className="h-12 rounded-md! md:flex-1" />
         <Skeleton className="h-12 rounded-md! md:w-116" />
       </div>

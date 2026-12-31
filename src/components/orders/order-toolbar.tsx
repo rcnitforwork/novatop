@@ -60,7 +60,7 @@ export function OrderToolbar({ filters, onChange }: OrderToolbarProps) {
   ];
 
   return (
-    <div className="mt-5 flex flex-col gap-3 md:mt-6">
+    <div className="mt-3 flex flex-col gap-3">
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start">
         <OrderSearch value={q} onSearch={(next, continued) => onChange({ q: next }, continued ? "replace" : "push")} />
         <div className="hidden gap-3 md:flex md:max-table:w-full">
