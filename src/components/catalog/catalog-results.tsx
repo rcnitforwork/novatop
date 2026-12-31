@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
@@ -13,6 +14,8 @@ import { GameGrid } from "./game-grid";
 const EAGER_CARDS = 4;
 
 export async function CatalogResults({ filters }: { filters: CatalogFilters }) {
+  // ราคาและ Chaos Mode ต้องอ่านใหม่ทุก request
+  await connection();
   const [locale, t] = await Promise.all([getLocale(), getDictionary()]);
   const result = await loadCatalogPage(filters, locale);
 

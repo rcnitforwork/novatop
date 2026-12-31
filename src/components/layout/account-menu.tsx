@@ -32,14 +32,17 @@ function LoggedInMenu({ user }: { user: HeaderUser }) {
 
   return (
     <Dropdown
-      label={`${t.nav.account}: ${user.name}`}
       triggerClassName="flex h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-small font-semibold hover:bg-subtle"
       trigger={
         <>
-          <span className="flex size-8 items-center justify-center rounded-full bg-brand-primary-subtle text-brand-primary">
+          <span
+            aria-hidden
+            className="flex size-8 items-center justify-center rounded-full bg-brand-primary-subtle text-brand-primary"
+          >
             {user.name.charAt(0).toUpperCase()}
           </span>
-          <span className="hidden max-w-32 truncate md:block">{user.name}</span>
+          <span className="sr-only">{t.nav.account}: </span>
+          <span className="max-md:sr-only md:max-w-32 md:truncate">{user.name}</span>
           <ChevronDown aria-hidden className="hidden size-4 md:block" />
         </>
       }

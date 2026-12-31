@@ -4,8 +4,8 @@ import clsx from "clsx";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 interface DropdownProps {
-  /** ชื่อปุ่มสำหรับ Screen Reader */
-  readonly label: string;
+  /** ชื่อปุ่มสำหรับ Screen Reader ไม่ต้องใส่ถ้า trigger มีข้อความที่สื่อความหมายครบแล้ว */
+  readonly label?: string;
   readonly trigger: ReactNode;
   readonly triggerClassName: string;
   readonly children: (close: () => void) => ReactNode;

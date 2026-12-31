@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { parseSession, SESSION_COOKIE } from "@/server/session";
@@ -12,6 +13,8 @@ import { ThemeMenu } from "./theme-options";
 
 /** ส่วนเดียวของ Header ที่ต้องอ่าน cookie จึงแยกไว้ใน Suspense ให้ที่เหลือเป็น static */
 async function HeaderAccount() {
+  // การตรวจวันหมดอายุของ session อ่านเวลาปัจจุบัน จึงต้องทำตอนมี request จริงเท่านั้น
+  await connection();
   const session = parseSession((await cookies()).get(SESSION_COOKIE)?.value);
   const user: HeaderUser | null = session && { name: session.email.split("@")[0] };
   return (
