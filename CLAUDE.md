@@ -155,7 +155,7 @@ Design tokens, theme, i18n, `pricing.ts`, `state-machine.ts`, Unit Test, `AI_USA
   - `POST /api/__dev/bump-prices?key=...` — ขึ้นราคาทุกแพ็กเกจ 5%
   - `POST /api/__dev/set-status?id=<orderId>&status=<STATUS>&key=...` — เปลี่ยนสถานะแล้วส่ง SSE ทันทีด้วย `seq` ถัดไป **โดยไม่ตรวจ State Machine ฝั่ง server** และตอบกลับ event ที่ส่ง
   - `POST /api/__dev/reset?key=...` — เพิ่มจากโจทย์: ล้าง state กลับเป็น seed
-- env ที่ต้องมีบน Vercel: `DEV_REVIEW_KEY`, `SESSION_SECRET` (อย่างน้อย 32 ตัวอักษร), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (ในเครื่องไม่ตั้ง Redis จะใช้ memory)
+- env ที่ต้องมีบน Vercel: `DEV_REVIEW_KEY`, `SESSION_SECRET` (อย่างน้อย 32 ตัวอักษร), `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (ในเครื่องไม่ตั้ง Redis จะใช้ memory) ส่วน `SITE_URL` ตั้งเฉพาะเมื่อใช้โดเมนของตัวเอง
 - ทุก endpoint ใน `/api/orders` ต้อง Login; ข้อผิดพลาดใช้รูปแบบ `{ error: { code, message, details? } }` และหน้าจอเลือกข้อความจาก `code`
 - `/api/orders/stream` ไม่ตอบ `500`/`429` จาก Chaos Mode แต่ตัดการเชื่อมต่อก่อนเวลาแทน เพราะ `EventSource` ไม่ต่อใหม่ถ้าไม่ได้ `200`
 - รายละเอียดการเก็บ state และข้อจำกัดอยู่ใน `ARCHITECTURE.md`

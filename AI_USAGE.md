@@ -147,3 +147,57 @@ _ยังไม่ได้เติม_
 - ยิงจริงกับ `next start` และ Upstash: สร้างพร้อมกัน 30 ครั้งได้ 1 ออเดอร์, `PRICE_CHANGED`, ยกเลิก/จ่ายเงิน, `set-status` ถึง SSE, ต่อด้วย `Last-Event-ID`, stream ถูกตัดที่ 57 วินาที และ Chaos Mode ได้ `500` 13.5–17% กับ `429` 3.5–5%
 
 **ยังไม่ได้ตรวจ:** การทำงานบน Vercel จริง, flag `Secure` ของ cookie บน HTTPS จริง (มีแค่ unit test), ยอดคำสั่ง Redis จริง และ `EventSource` ในเบราว์เซอร์ (ทดสอบด้วย `curl` และ Node)
+
+## เฟส 3 — Header, Catalog, Game Detail
+
+ผู้พัฒนาสั่งให้ AI ทำต่อเนื่องจนจบเฟสโดยไม่ต้องรออนุมัติแผน แต่ต้องผ่าน `lint`, `typecheck`, `test`, `build` และแยก commit ทุกขั้น
+
+### งานที่ AI ทำ
+
+| งาน | ไฟล์ |
+|---|---|
+| ภาพปกเกม 32 เกม | `scripts/generate-covers.mjs`, `public/games/` |
+| Header, เมนูมือถือ, หน้า error และ security headers | `src/components/layout/`, `src/components/ui/`, `next.config.ts` |
+| Catalog | `src/components/catalog/`, `src/lib/catalog-query.ts` |
+| Game Detail และการ sanitize HTML | `src/components/game/`, `src/server/sanitize-html.ts` |
+| Metadata, JSON-LD, sitemap, robots และภาพ OG | `src/server/seo/`, `src/app/sitemap.ts`, `src/app/robots.ts` |
+
+### Prompt สำคัญ
+
+สรุปจากคำสั่งจริง ไม่ได้คัดลอกมาทั้งข้อความ
+
+- ทำ Header, Catalog, Game Detail และ SEO ให้ตรงโจทย์และดีไซน์ ตรวจทั้งจอ 375px และเดสก์ท็อป
+- ห้ามเปิด `EventSource` ใน Header หรือ layout เพื่อประหยัดโควตา Redis
+- sanitize HTML ฝั่งโค้ดด้วย allowlist และพิสูจน์ด้วยข้อมูลของ `pixel-kingdom`
+- base URL ของ SEO ต้องถูกทั้งใน Preview และ Production
+
+### จุดที่ AI ผิดหรือคลาดเคลื่อน แล้วแก้
+
+| ปัญหา | วิธีแก้ |
+|---|---|
+| cache ราคาแล้วล้างเมื่อ `bump-prices` แต่ผู้ใช้คนแรกยังเห็นราคาเก่า | อ่านราคาทุก request และให้เฉพาะส่วนอื่นเป็น static |
+| เกมที่ไม่มีอยู่ตอบสถานะ 200 เพราะส่วน static ถูกส่งไปก่อน | ตรวจ slug ใน `src/proxy.ts` |
+| Header ของผู้ใช้ที่ login แล้ว และรายการเกม ทำให้ server log มี error เพราะอ่านเวลาหรือสุ่มค่าก่อนมี request จริง หน้าจอดูปกติและ unit test จับไม่ได้ | เรียก `connection()` ก่อน พบจากการอ่าน server log |
+| ภาพ OG วางวรรณยุกต์ใน "ที่" ทับสระ และชื่อไทยยาวล้นขอบ | ใช้ `fontkit` จัดตัวอักษร และตัดคำด้วย `Intl.Segmenter` มีเทสต์ |
+| เศษบรรทัดที่สามโผล่ใต้จุดไข่ปลาของชื่อเกมไทยยาว แก้รอบแรกยังไม่หมด | เอา `padding-bottom` ออกแล้วเพิ่ม `line-height` เป็น 1.75 |
+| `aria-label` ไม่ตรงกับข้อความบนปุ่มภาษาและเมนูบัญชี | ใช้ข้อความจริงร่วมกับข้อความสำหรับ Screen Reader |
+| เส้นคั่นยอดรวมในการ์ดสรุปหักเป็นสองท่อน | จัดแต่ละแถวแยกกัน พบจากการดูภาพ |
+
+### จุดที่ต่างจากดีไซน์
+
+- ภาพปกเกมวาดใหม่เป็น SVG
+- ไม่เลือกแพ็กเกจให้ล่วงหน้า ผู้ใช้ต้องเลือกเอง
+- Catalog โหลดครั้งละ 12 เกม และบอกว่า "แสดงแล้ว X จาก Y เกม"
+- ตัวเลือกการเรียงใช้ `<select>` ของเบราว์เซอร์ เพื่อให้คีย์บอร์ดและมือถือใช้ได้ทันที
+- เมนูบัญชีไม่มี Wallet และข้อมูลส่วนตัว เพราะโจทย์ไม่มี
+- ปุ่มของ error 429 นับถอยหลังตาม `Retry-After`
+
+### ผลตรวจเมื่อจบเฟส
+
+- Unit test ผ่าน 489/489 และ `build`, `lint`, `typecheck` ผ่าน
+- ทดสอบใน Microsoft Edge แบบ headless: ค้นหา กรอง ปุ่ม Back โหลดเพิ่ม เลือกแพ็กเกจด้วยคีย์บอร์ด เปลี่ยนภาษาและธีม login/logout บน Header ออฟไลน์ และ error 500/429 แล้วกดลองใหม่
+- axe ไม่พบปัญหาในหน้าที่ตรวจ ทั้งธีมสว่างและมืด
+- HTML ของ `pixel-kingdom` เหลือ `<p>สร้าง<b>อาณาจักร</b>ของคุณ</p>โปรโมชัน` ไม่มี `onerror` หรือ `javascript:`
+- Lighthouse Mobile ได้ 100 ทั้งสองหน้า และ JS ของ Catalog 159 KB (gzip) วัดในเครื่อง
+
+**ยังไม่ได้ตรวจ:** Vercel จริง, หน้าเว็บในเบราว์เซอร์ที่ต่อ Upstash จริง (ลองแค่เปิดหน้าด้วย `curl` ได้ราคาครบ), Safari, Firefox, มือถือเครื่องจริง และ Screen Reader จริง

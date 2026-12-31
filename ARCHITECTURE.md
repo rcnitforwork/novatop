@@ -1,13 +1,14 @@
 # สถาปัตยกรรม NovaTop
 
-เอกสารนี้อธิบายสิ่งที่โค้ดทำจริง ณ จบเฟส 2 (Foundation และ Mock API) ยังไม่มีหน้าจอ Catalog, Checkout และ Order Center
+เอกสารนี้อธิบายสิ่งที่โค้ดทำจริง ณ จบเฟส 3 (Foundation, Mock API, Catalog และ Game Detail) ยังไม่มีหน้า Login, Checkout และ Order Center
 
 ## ภาพรวม
 
 ```mermaid
 flowchart LR
-  B[เบราว์เซอร์] -->|/| P[src/proxy.ts<br/>redirect ภาษา]
+  B[เบราว์เซอร์] -->|หน้าเว็บ| P[src/proxy.ts<br/>redirect ภาษา, 404 ของเกม]
   P --> L["src/app/[locale]"]
+  L -->|เรียกตรง ไม่ผ่าน HTTP| S
   B -->|/api/*| R[Route Handlers<br/>src/app/api]
   R --> W[apiRoute<br/>หน่วงเวลา, chaos, รูปแบบ error]
   W --> S[Services<br/>src/server/services]
@@ -22,11 +23,37 @@ flowchart LR
 |---|---|
 | `src/lib/` | กฎธุรกิจและ type ที่ใช้ได้ทั้งสองฝั่ง ไม่มี I/O |
 | `src/server/` | โค้ดฝั่ง server: store, session, services ห้าม import จาก Client Component |
+| `src/components/` | หน้าจอ แยกตามส่วน: `layout`, `catalog`, `game`, `ui` |
 | `src/app/api/` | Route Handler แบบบาง: ตรวจ input แล้วเรียก service |
 
-**เส้นแบ่ง Server / Client** ตอนนี้ Client Component มีเฉพาะส่วนที่ต้องใช้เบราว์เซอร์ เช่น theme provider เฟส 3 จะให้ Server Component เรียก service ใน `src/server/services/` ตรงๆ โดยไม่ผ่าน HTTP
+**เส้นแบ่ง Server / Client** หน้าและข้อมูลอยู่ใน Server Component ซึ่งเรียก service ตรงๆ Client Component มีเฉพาะส่วนที่ต้องโต้ตอบ ได้แก่ ตัวกรอง, ปุ่มโหลดเพิ่ม, ตัวเลือกแพ็กเกจ, เมนู, ธีม และแถบออฟไลน์ การ์ดเกมชุดแรก render ที่ server ส่วนชุดที่โหลดเพิ่มดึงจาก `GET /api/games`
 
 **Design tokens** ค่าสีและระยะคัดลอกจากไฟล์ดีไซน์ลง `src/app/globals.css` ด้วยมือ ไฟล์นั้นเป็นแหล่งเดียวที่โค้ดใช้ ถ้าดีไซน์เปลี่ยนต้องคัดลอกใหม่
+
+## หน้าเว็บ
+
+**ส่วน static กับส่วนที่อ่านทุก request** ใช้ `cacheComponents` ของ Next หน้าจึงส่งส่วน static ทันที แล้ว stream ส่วนที่เหลือผ่าน `<Suspense>`
+
+- Catalog: หัวข้อเป็น static ส่วนตัวกรองและรายการเกมอ่านตาม URL และราคาปัจจุบัน
+- Game Detail: ชื่อ ภาพ และคำอธิบายเป็น static ส่วนแพ็กเกจและราคาอ่านทุก request
+- Header: static ยกเว้นส่วนบัญชีที่ต้องอ่าน cookie
+- ตอน build ไม่ต้องต่อ Redis แต่ถ้า Redis ล่มตอนใช้งาน ส่วนรายการเกมและราคาจะแสดง error พร้อมปุ่มลองใหม่ ส่วนอื่นยังใช้ได้
+
+**URL เป็นที่เก็บตัวกรอง** ค้นหา กรอง และเรียงอยู่ใน query string ทั้งหมด ส่วนเกมที่โหลดเพิ่มไม่อยู่ใน URL กด Back จากหน้าเกมแล้วยังอยู่ แต่ refresh แล้วเริ่มใหม่ที่ 12 เกม
+
+**Chaos Mode** มีผลกับรายการเกมและราคาที่ render จาก server ด้วย เพื่อให้เห็นหน้าจอ error ได้จริง แต่ไม่หน่วงเวลา 200–1,500 ms เพราะส่วนนี้ไม่ได้เรียกผ่าน API
+
+**คำอธิบาย HTML** API ส่งแบบดิบตามโจทย์ หน้าเว็บต้องผ่าน `sanitizeDescription()` ซึ่งให้เฉพาะ `p, b, i, ul, li, a` และลิงก์ `http/https` ลิงก์อันตรายเหลือแค่ข้อความ
+
+**404 ของเกม** หน้าเกมส่งส่วน static พร้อมสถานะ 200 ไปก่อนรู้ว่าไม่มีเกมนั้น `src/proxy.ts` จึงตรวจ slug ก่อนเพื่อให้ได้สถานะ 404 จริง
+
+**ไม่มี SSE ใน Header และ layout** เพราะจะใช้โควตา Redis ทุกแท็บที่เปิดค้างไว้
+
+**SEO** URL หลักมาจาก `SITE_URL` แล้วจึง `VERCEL_PROJECT_PRODUCTION_URL` ถ้าไม่มีทั้งคู่ใช้ `http://localhost:3000` ค่านี้ถูกใช้ตอน build เปลี่ยนแล้วต้อง build ใหม่ ภาพ OG แปลงตัวอักษรเป็นเส้นด้วย `fontkit` ก่อน เพราะ `ImageResponse` วางวรรณยุกต์ที่ซ้อนบนสระผิด
+
+**CSP** ใช้ `'unsafe-inline'` ใน `script-src` เพราะหน้า static ใส่ nonce ต่อ request ไม่ได้ การกัน XSS หลักจึงอยู่ที่การ sanitize
+
+**ภาพปก** เป็น SVG ที่สร้างจาก `scripts/generate-covers.mjs` จึงไม่มีปัญหาลิขสิทธิ์
 
 ## State อยู่ที่ไหน
 
@@ -110,8 +137,13 @@ Serverless ไม่มี process ที่คอยจับเวลา อ�
 - **เหตุผล:** `set-status` ตามโจทย์รับแค่ `id` ไม่รู้ว่าเป็นของบัญชีไหน และไม่ต้องคัดลอก 10,000 รายการต่อผู้ใช้
 - **ข้อเสีย:** ผู้ตรวจสองคนที่ใช้พร้อมกันจะเห็นการแก้ seed ของกัน ส่วนออเดอร์ใหม่เห็นเฉพาะเจ้าของ
 
+### 5. ราคาอ่านทุก request ไม่ cache
+- **ทางเลือก:** cache ทั้งหน้าแล้วล้างเมื่อ `bump-prices`
+- **เหตุผล:** ลองแบบ cache แล้วผู้ใช้คนแรกหลังขึ้นราคายังเห็นราคาเก่า
+- **ข้อเสีย:** ทุกครั้งที่เปิด Catalog หรือหน้าเกมต้องอ่าน Redis 1 ครั้ง
+
 ### Library ที่เพิ่ม
-`@upstash/redis` (client แบบ HTTP สำหรับ Serverless), `zod` (ตรวจข้อมูลที่ขอบระบบ), `next-themes` (ธีมไม่กะพริบ) ส่วนการเซ็น token ใช้ `node:crypto` ที่มีอยู่แล้ว
+`@upstash/redis` (client แบบ HTTP สำหรับ Serverless), `zod` (ตรวจข้อมูลที่ขอบระบบ), `next-themes` (ธีมไม่กะพริบ) `sanitize-html` (allowlist ที่ทำงานฝั่ง server โดยไม่ต้องจำลอง DOM), `fontkit` (จัดตัวอักษรไทยในภาพ OG โหลดเฉพาะตอนวาดภาพ), `lucide-react` (icon), `clsx` (รวม class) ส่วนการเซ็น token ใช้ `node:crypto` ที่มีอยู่แล้ว
 
 ## ข้อควรรู้และข้อจำกัด
 
@@ -120,7 +152,7 @@ Serverless ไม่มี process ที่คอยจับเวลา อ�
 - `ONEUSE` นับว่าใช้เมื่อสร้างออเดอร์สำเร็จ และไม่คืนสิทธิ์เมื่อยกเลิกหรือหมดอายุ
 - `set-status` เปลี่ยนสถานะจริงแม้ผิดกฎตามที่โจทย์กำหนด หน้าจอที่เปิดอยู่จะปฏิเสธ event แต่ถ้าโหลดใหม่จะเห็นสถานะที่ผิดกฎนั้นจาก server
 - `POST /api/orders/:id/simulate-payment` และ `POST /api/__dev/reset` เพิ่มจากโจทย์ ส่วน `bump-prices` จำกัด 100 ครั้งต่อการ reset
-- คำอธิบาย HTML ส่งจาก API แบบดิบ และต้อง sanitize ตอนแสดงผลในเฟส 3
+- คำอธิบาย HTML ส่งจาก API แบบดิบ ผู้ใช้ API รายอื่นต้อง sanitize เอง
 
 ### โควตา Redis
 
@@ -128,10 +160,11 @@ Upstash นับทุกคำสั่งที่เรียกใน Lua �
 
 ## ต้องทำก่อน deploy
 
-1. ตั้ง `DEV_REVIEW_KEY`, `SESSION_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` บน Vercel
+1. ตั้ง `DEV_REVIEW_KEY`, `SESSION_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` บน Vercel ส่วน `SITE_URL` ตั้งเมื่อใช้โดเมนของตัวเอง
 2. **ตรวจเพดาน `maxDuration` ของแพลนจริง** stream ตั้งไว้ 90 วินาที เอกสารของ Vercel ระบุว่า Hobby ได้ 300 วินาทีเมื่อเปิด Fluid compute ถ้าโปรเจกต์ปิดไว้ เพดานอาจต่ำกว่านี้
 3. ตรวจยอดคำสั่งในหน้า Upstash แล้วเรียก `reset` ก่อนส่งงาน
-4. ทดสอบบน HTTPS จริง: cookie มี `Secure`, กดชำระซ้ำพร้อมกันได้ออเดอร์เดียว และ `set-status` ถึง SSE
+4. เปิด `/sitemap.xml` และดู canonical ว่าเป็นโดเมน Production ไม่ใช่ `localhost`
+5. ทดสอบบน HTTPS จริง: cookie มี `Secure`, กดชำระซ้ำพร้อมกันได้ออเดอร์เดียว และ `set-status` ถึง SSE
 
 ## สิ่งที่เฟส 5 ต้องทำ
 
